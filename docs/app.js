@@ -62,6 +62,25 @@
       (held ? '発表で損切りを飛び越えて下がることあり。持ち越すか（一部利確するか）を事前に決める' : '発表で損切りを飛び越えて下がることあり。新規買いは発表後に') + '</span></div>';
     return '<div class="earn"' + attrs + '>' + lab + '</div>';
   }
+  /* 保有期間（Python の _hold_days_html と同じ表示）。営業日は生成時点の数＋その後の平日で数え直す */
+  function holdDaysHtml(el) {
+    var sd = el.getAttribute('data-since'), asof = el.getAttribute('data-asof'); if (!sd || !asof) return null;
+    var n = etDate(Date.now()), today = Date.UTC(n.year, n.month - 1, n.day);
+    function utc(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+    var s0 = utc(sd), a0 = utc(asof); if (today < s0) return null;
+    var td = parseInt(el.getAttribute('data-td'), 10) || 0;
+    for (var t = a0 + 86400000; t <= today; t += 86400000) { var w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) td++; }
+    var cal = Math.round((today - s0) / 86400000), xd = parseFloat(el.getAttribute('data-xd')) || 0, xl = parseFloat(el.getAttribute('data-xl')) || 0;
+    var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
+    var cls = 'hdays', note = '';
+    if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより利確／損切まで持つ方が平均+0.3%良好。' + HORIZON + '営業日で見直し'; }
+    var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
+    return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
+  }
+  function refreshHoldDays() {
+    document.querySelectorAll('.hdays[data-since]').forEach(function (el) { var r = holdDaysHtml(el); if (r) { el.className = r.cls; el.innerHTML = r.html; } });
+  }
   function refreshEarn() {
     document.querySelectorAll('.earn[data-earn]').forEach(function (el) {
       var h = earnHtml(el.getAttribute('data-earn'), el.getAttribute('data-est'), el.getAttribute('data-held'));
@@ -303,7 +322,7 @@
   /* ── 取引コーチ：資金管理（推奨株数）・手数料チェック・取引成績（すべて端末内で完結） ──
      ※ 取引履歴は個人情報のため、リポジトリ（公開）には一切送らず localStorage にだけ保存する。 */
   var RISK_KEY = 'go_risk_v1', TR_KEY = 'go_trades_v1';
-  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0;   /* SBI米国株 0.495%(税込)/片道 */
+  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0, HORIZON = 20;   /* SBI米国株 0.495%(税込)/片道 */
   function rateNow() { return RATE > 0 ? RATE : 150; }
   function yen(v) { return '¥' + Math.round(v).toLocaleString(); }
   function getRisk() { try { var o = JSON.parse(localStorage.getItem(RISK_KEY) || 'null'); return (o && o.cap > 0) ? o : { cap: 0, pct: 1 }; } catch (e) { return { cap: 0, pct: 1 }; } }
@@ -568,7 +587,7 @@
   }
 
   function init() {
-    renderCoach(); renderHolds(); refreshEarn(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
+    renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
   }

@@ -64,8 +64,9 @@ HOLDINGS_FILE = Path("holdings.txt")
 
 
 def load_holdings() -> list[dict]:
-    """holdings.txt を読む。1行 = 「ティッカー,買値[,利確,損切][,株数株]」。#はコメント。
-    例: SOFI,18.68  /  AAPL,180,210,165  /  GOOGL,292.85,10株（株数は「株」を付けて任意の位置）"""
+    """holdings.txt を読む。1行 = 「ティッカー,買値[,利確,損切][,株数株][,買った日]」。#はコメント。
+    例: SOFI,18.68  /  AAPL,180,210,165  /  GOOGL,292.85,10株,2026-11-20
+    （株数は「株」を付けて、買った日は YYYY-MM-DD で、どちらも任意の位置）"""
     out: list[dict] = []
     if not HOLDINGS_FILE.exists():
         return out
@@ -79,12 +80,22 @@ def load_holdings() -> list[dict]:
             for q in [p for p in parts[1:] if re.fullmatch(r"\d+(?:\.\d+)?\s*株", p)]:
                 qty = float(q.rstrip("株").strip())
                 parts.remove(q)
+            since = None
+            for q in [p for p in parts[1:] if re.fullmatch(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}", p)]:
+                try:
+                    y, m, d = (int(x) for x in re.split(r"[-/]", q))
+                    since = date(y, m, d).isoformat()
+                except ValueError:
+                    print(f"[globe] holdings の日付を無視: {q}", file=sys.stderr)
+                parts.remove(q)
             if len(parts) < 2:
                 continue
             try:
                 rec = {"code": _norm_ticker(parts[0]), "avg": float(parts[1])}
                 if qty and qty > 0:
                     rec["qty"] = qty
+                if since:
+                    rec["since"] = since
                 if len(parts) >= 3:
                     rec["tgt"] = float(parts[2])
                 if len(parts) >= 4:
@@ -612,7 +623,7 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
         tp_pct = (tgt - price) / price
         sl_pct = (stp - price) / price  # 負
         wins = losses = neither = 0
-        days_to_win = []
+        days_to_win, days_to_loss = [], []
         n = len(close)
         horizon = 20  # 20営業日以内
         vals = close.values
@@ -624,7 +635,7 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
             hit = None
             for j in range(i + 1, min(n, i + 1 + horizon)):
                 if lv[j] <= sl:
-                    hit = "L"; break
+                    hit = "L"; days_to_loss.append(j - i); break
                 if hv[j] >= tp:
                     hit = "W"; days_to_win.append(j - i); break
             if hit == "W":
@@ -638,8 +649,9 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
             return None
         win_rate = round(wins / total * 100, 1)
         avg_days = round(float(np.mean(days_to_win)), 1) if days_to_win else None
+        avg_days_loss = round(float(np.mean(days_to_loss)), 1) if days_to_loss else None
         return {"win_rate": win_rate, "loss_rate": round(losses / total * 100, 1),
-                "n": total, "avg_days": avg_days}
+                "n": total, "avg_days": avg_days, "avg_days_loss": avg_days_loss}
     except Exception as e:
         print(f"[globe] barrier_stats失敗: {e}", file=sys.stderr)
         return None
@@ -774,7 +786,8 @@ RETRY_MAX = 30   # 取りこぼしの取り直し上限（上場廃止だらけ�
 
 def _download_batch(tickers: list[str], period: str = "1y",
                     chunk: int = 100, pause: float = 0.0,
-                    retry: bool = True, threads: bool = True) -> dict[str, pd.DataFrame]:
+                    retry: bool = True, threads: bool = True,
+                    adjust: bool = True) -> dict[str, pd.DataFrame]:
     """日足を一括取得。chunk=1回のリクエスト銘柄数、pause=チャンク間の待機秒（レート制限対策）。"""
     import yfinance as yf
     import time as _t
@@ -787,7 +800,7 @@ def _download_batch(tickers: list[str], period: str = "1y",
         for attempt in range(2):
             try:
                 data = yf.download(part, period=period, interval="1d",
-                                   auto_adjust=True, threads=threads, group_by="ticker",
+                                   auto_adjust=adjust, threads=threads, group_by="ticker",
                                    progress=False)
                 if data is None or len(data) == 0:
                     raise RuntimeError("empty")
@@ -816,7 +829,7 @@ def _download_batch(tickers: list[str], period: str = "1y",
     # 正常な銘柄（例: AVGO）が黙って抜けることがある。少数の取りこぼしだけ直列で取り直す。
     miss = [t for t in tickers if t not in out]
     if retry and miss and len(miss) <= RETRY_MAX:
-        out.update(_download_batch(miss, period, chunk=len(miss), pause=0, retry=False, threads=False))
+        out.update(_download_batch(miss, period, chunk=len(miss), pause=0, retry=False, threads=False, adjust=adjust))
     return out
 
 
@@ -1741,9 +1754,13 @@ def _card(rank: int, a: Analysis, show_levels: bool) -> str:
     # バリア法勝率
     bt = ""
     if a.bt:
-        avg = f'・想定{a.bt["avg_days"]}日' if a.bt.get("avg_days") else ""
+        dw, dl = a.bt.get("avg_days"), a.bt.get("avg_days_loss")
+        span = ""
+        if dw or dl:   # 過去1年で「利確／損切に届いた時」それぞれ何営業日かかったかの平均
+            span = (f'<span class="btchip">想定 利確{dw if dw else "—"}日／損切{dl if dl else "—"}日</span>')
         bt = (f'<div class="bt"><span class="btchip win">利確勝率 {a.bt["win_rate"]}%</span>'
-              f'<span class="btchip">母数 {a.bt["n"]}{avg}</span></div>')
+              f'<span class="btchip loss">損切率 {a.bt["loss_rate"]}%</span>{span}'
+              f'<span class="btchip">母数 {a.bt["n"]}</span></div>')
     reasons = ""
     if a.reasons:
         reasons = '<div class="reasons">' + "".join(
@@ -2234,6 +2251,11 @@ background:linear-gradient(140deg,rgba(240,207,115,.28),rgba(255,255,255,.02) 40
 .hnote{font-size:11px;color:var(--mut);margin-left:8px;font-weight:600}
 .pl .hnote,.pl .amt{display:inline-block;white-space:nowrap}
 .hbasis{display:block;margin:6px 2px 0;font-weight:600}
+.hdays{margin-top:8px;font-size:12.5px;font-weight:800;color:var(--fg);padding:8px 12px;border-radius:12px;background:rgba(120,150,255,.07);border:1px solid rgba(120,150,255,.2)}
+.hdays .ezn{display:block;margin:2px 0 0}
+.hdn{display:block;margin-top:4px;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--mut)}
+.hdays.late{border-color:rgba(240,207,115,.4);background:rgba(240,207,115,.07)}.hdays.late .hdn{color:var(--gold)}
+.hdays.over{border-color:rgba(255,190,90,.45);background:rgba(255,190,90,.08)}.hdays.over .hdn{color:#ffd38a}
 .hold-sum{margin:0 0 12px;padding:14px 16px;border:1px solid rgba(240,207,115,.22);border-radius:var(--r);
 background:linear-gradient(135deg,rgba(240,207,115,.10),rgba(20,30,58,.6));font-size:13px;color:var(--fg);box-shadow:var(--shadow)}
 .hold-sum b{font-size:16px}.hold-sum b.up{color:var(--up)}.hold-sum b.dn{color:var(--dn)}
@@ -2250,6 +2272,7 @@ background:linear-gradient(135deg,rgba(240,207,115,.10),rgba(20,30,58,.6));font-
 .fund,.bt,.reasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .fchip,.btchip,.chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);background:rgba(255,255,255,.02)}
 .btchip.win{color:var(--up);border-color:rgba(61,220,132,.38)}
+.btchip.loss{color:var(--dn);border-color:rgba(255,107,122,.38)}
 .chip{color:#d9be72;border-color:rgba(240,207,115,.22)}
 /* ── M&A ── */
 .ma{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:6px 14px 10px;box-shadow:var(--shadow)}
@@ -2297,6 +2320,17 @@ color:#1a1405;background:linear-gradient(135deg,#f6dd8f,#c9a54d);border:none;fon
 .tr-row .code{font-size:13.5px}.tac{font-size:10px;font-weight:700;color:var(--mut);text-align:center;border:1px solid var(--line2);border-radius:999px;padding:1px 0}
 .tac.nisa{color:var(--gold);border-color:rgba(240,207,115,.35)}.trd{color:var(--mut);text-align:right}
 .trp,.trv{text-align:right;font-weight:800}.trp.up,.trv.up{color:var(--up)}.trp.dn,.trv.dn{color:var(--dn)}
+.ks{font-size:10px;color:var(--mut);font-weight:700;margin-top:1px;white-space:nowrap}
+.track .kpis{margin-top:0}
+.tks-list{margin-top:10px}
+.tk-row{display:grid;grid-template-columns:38px 52px minmax(0,1fr) 58px 34px 56px;align-items:center;gap:6px;padding:8px 2px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums}
+.tk-row .code{font-size:13px}.tk-row .name{font-size:11px}
+@media (max-width:420px){.tk-row{grid-template-columns:38px minmax(0,1fr) 58px 34px 56px}.tk-row .name{display:none}}
+.tks{font-size:10.5px;font-weight:800;text-align:center;border-radius:999px;padding:2px 0;border:1px solid var(--line2);color:var(--mut)}
+.tks.up{color:var(--up);border-color:rgba(61,220,132,.4);background:rgba(61,220,132,.08)}
+.tks.dn{color:var(--dn);border-color:rgba(255,107,122,.4);background:rgba(255,107,122,.08)}
+.tks.open{color:var(--gold);border-color:rgba(240,207,115,.4);background:var(--goldglow)}
+.tkr{text-align:right;font-weight:800}.tkr.up{color:var(--up)}.tkr.dn{color:var(--dn)}
 .szw{margin-top:10px;display:flex;flex-direction:column;gap:5px}
 .sz{font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:12px;background:rgba(120,150,255,.08);border:1px solid rgba(120,150,255,.22)}
 .sz b{color:var(--gold);font-size:14px}.szn{margin-left:8px;font-size:11px;color:var(--mut)}
@@ -2371,6 +2405,25 @@ APP_JS = r"""
     if (days <= 14) return '<div class="earn soon"' + attrs + '>' + lab + '<span class="ezn">' +
       (held ? '発表で損切りを飛び越えて下がることあり。持ち越すか（一部利確するか）を事前に決める' : '発表で損切りを飛び越えて下がることあり。新規買いは発表後に') + '</span></div>';
     return '<div class="earn"' + attrs + '>' + lab + '</div>';
+  }
+  /* 保有期間（Python の _hold_days_html と同じ表示）。営業日は生成時点の数＋その後の平日で数え直す */
+  function holdDaysHtml(el) {
+    var sd = el.getAttribute('data-since'), asof = el.getAttribute('data-asof'); if (!sd || !asof) return null;
+    var n = etDate(Date.now()), today = Date.UTC(n.year, n.month - 1, n.day);
+    function utc(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+    var s0 = utc(sd), a0 = utc(asof); if (today < s0) return null;
+    var td = parseInt(el.getAttribute('data-td'), 10) || 0;
+    for (var t = a0 + 86400000; t <= today; t += 86400000) { var w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) td++; }
+    var cal = Math.round((today - s0) / 86400000), xd = parseFloat(el.getAttribute('data-xd')) || 0, xl = parseFloat(el.getAttribute('data-xl')) || 0;
+    var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
+    var cls = 'hdays', note = '';
+    if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより利確／損切まで持つ方が平均+0.3%良好。' + HORIZON + '営業日で見直し'; }
+    var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
+    return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
+  }
+  function refreshHoldDays() {
+    document.querySelectorAll('.hdays[data-since]').forEach(function (el) { var r = holdDaysHtml(el); if (r) { el.className = r.cls; el.innerHTML = r.html; } });
   }
   function refreshEarn() {
     document.querySelectorAll('.earn[data-earn]').forEach(function (el) {
@@ -2613,7 +2666,7 @@ APP_JS = r"""
   /* ── 取引コーチ：資金管理（推奨株数）・手数料チェック・取引成績（すべて端末内で完結） ──
      ※ 取引履歴は個人情報のため、リポジトリ（公開）には一切送らず localStorage にだけ保存する。 */
   var RISK_KEY = 'go_risk_v1', TR_KEY = 'go_trades_v1';
-  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0;   /* SBI米国株 0.495%(税込)/片道 */
+  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0, HORIZON = 20;   /* SBI米国株 0.495%(税込)/片道 */
   function rateNow() { return RATE > 0 ? RATE : 150; }
   function yen(v) { return '¥' + Math.round(v).toLocaleString(); }
   function getRisk() { try { var o = JSON.parse(localStorage.getItem(RISK_KEY) || 'null'); return (o && o.cap > 0) ? o : { cap: 0, pct: 1 }; } catch (e) { return { cap: 0, pct: 1 }; } }
@@ -2878,7 +2931,7 @@ APP_JS = r"""
   }
 
   function init() {
-    renderCoach(); renderHolds(); refreshEarn(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
+    renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
   }
@@ -3270,6 +3323,283 @@ def holding_levels(holdings: list[dict], amap: dict) -> dict[str, dict]:
     return out
 
 
+TRACK_HORIZON = 20   # 時間切れ（営業日）。ランキング実績の判定と保有の見直し目安で共通
+
+
+def _trading_days_after(since: date, today: date) -> int:
+    """since の翌日から today までの NY 市場の営業日数（買った日は 0 営業日目）。"""
+    n, d = 0, since
+    while d < today:
+        d += timedelta(days=1)
+        if _is_trading_day(d):
+            n += 1
+    return n
+
+
+def _hold_days_html(since: str | None, inferred: bool, xd, xl, today: date | None = None) -> str:
+    """保有期間（JS の holdDaysHtml と同じ表示）。xd/xl = 利確/損切に届くまでの想定営業日数。"""
+    try:
+        sd = date.fromisoformat(str(since))
+    except (TypeError, ValueError):
+        return ""
+    today = today or _et_now().date()
+    if sd > today:
+        return ""
+    cal, td = (today - sd).days, _trading_days_after(sd, today)
+    exp = ""
+    if xd or xl:
+        exp = f'・想定 利確{xd if xd else "—"}日／損切{xl if xl else "—"}日'
+    cls, note = "hdays", ""
+    if td >= TRACK_HORIZON:
+        cls += " over"
+        note = (f'⌛ {TRACK_HORIZON}営業日を経過。実績の時間切れルールでは手仕舞いの時期。'
+                '勢いが残っているか見直しを')
+    elif xd and td > float(xd):
+        cls += " late"
+        note = ('利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより'
+                f'利確／損切まで持つ方が平均+0.3%良好。{TRACK_HORIZON}営業日で見直し')
+    src = f'<span class="ezn">（{sd.month}/{sd.day} の登録日から。holdings.txt に買った日を書くと正確）</span>' if inferred else ""
+    return (f'<div class="{cls}" data-since="{sd.isoformat()}" data-inf="{1 if inferred else ""}" '
+            f'data-xd="{xd or ""}" data-xl="{xl or ""}" data-asof="{today.isoformat()}" data-td="{td}">'
+            f'⏱ 保有 {cal}日（{td}営業日）{exp}{src}'
+            + (f'<span class="hdn">{note}</span>' if note else "") + '</div>')
+
+
+# ─────────────────────────────────────────────
+#  ランキングの実績（仮想売買）— 株オラクルと同じ判定ルール
+#   買い候補を「翌営業日に、生成時の株価（🎯ゾーン上限）以下の指値で買い、
+#   利確/損切に先に届いた方で売る（20営業日で時間切れ）」とした場合の成績。
+#   同じ日に両方へ届いた日は損切として数える（保守的）。手数料・税は含まない。
+# ─────────────────────────────────────────────
+TRACK_FILE = DOCS / "track.json"
+TRACK_FINAL = ("win", "loss", "time", "nofill")
+
+
+def _buy_rank(analyses: list[Analysis]) -> list[Analysis]:
+    """買い候補ランキング TOP10（表示と実績記録で同じ条件を使う）。"""
+    return [a for a in analyses
+            if a.fund and a.fund.get("target_pct") is not None
+            and a.fund["target_pct"] > 0 and a.fund.get("valuation") == "割安"][:10]
+
+
+def _signal_session(now_et: datetime | None = None) -> date:
+    """この生成が使った終値の日（NY）。引け後なら当日、それ以外は直前の営業日。"""
+    et = now_et or _et_now()
+    d = et.date()
+    if _is_trading_day(d) and et.time() >= dtime(16, 0):
+        return d
+    d -= timedelta(days=1)
+    while not _is_trading_day(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def _track_eval(e: dict, df: pd.DataFrame | None) -> dict:
+    """1件を日足で判定し直す（純関数・何度呼んでも同じ結果）。"""
+    if df is None or df.empty:
+        return e
+    for k in ("ed", "ep", "xdt", "xp", "ret", "days", "tsr", "cur"):
+        e.pop(k, None)
+    sd = date.fromisoformat(e["sd"])
+    bars = df[[d.date() > sd for d in df.index]].dropna(subset=["Open", "High", "Low", "Close"])
+    if bars.empty:
+        e["st"] = "pending"
+        return e
+    t, s, lim = float(e["t"]), float(e["s"]), float(e["lim"])
+    b0 = bars.iloc[0]
+    e["ed"] = bars.index[0].date().isoformat()
+    if float(b0["Low"]) > lim or float(b0["Open"]) >= t:
+        e["st"] = "nofill"                    # 翌営業日に指値まで下がらなかった／利確ラインより上で寄った
+        return e
+    ep = min(float(b0["Open"]), lim)
+    e["ep"] = round(ep, 4)
+    tsd = math.ceil(float(e["xd"])) if e.get("xd") else None
+    for k, (ix, r) in enumerate(bars.iterrows()):
+        lo, hi, op, cl = float(r["Low"]), float(r["High"]), float(r["Open"]), float(r["Close"])
+        st = xp = None
+        if lo <= s:
+            st, xp = "loss", (min(s, ep) if k == 0 else min(op, s))
+        elif hi >= t:
+            st, xp = "win", (t if k == 0 else max(op, t))
+        elif k + 1 >= TRACK_HORIZON:
+            st, xp = "time", cl
+        elif tsd and k + 1 == tsd:
+            e["tsr"] = round(cl / ep - 1, 5)   # 想定期間の引けで売っていた場合（検証用）
+        if st:
+            e.update(st=st, xdt=ix.date().isoformat(), xp=round(xp, 4), ret=round(xp / ep - 1, 5), days=k + 1)
+            e.setdefault("tsr", e["ret"])
+            return e
+    e.update(st="open", days=len(bars), cur=round(float(bars["Close"].iloc[-1]) / ep - 1, 5))
+    return e
+
+
+def _track_bench(e: dict, spy: pd.DataFrame | None) -> None:
+    """同じ期間に S&P500（SPY）を持っていた場合の損益（比較用）。"""
+    e.pop("bm", None)
+    if spy is None or spy.empty or e.get("st") not in ("win", "loss", "time") or not e.get("ed"):
+        return
+    try:
+        a = spy[[d.date() >= date.fromisoformat(e["ed"]) for d in spy.index]]
+        b = spy[[d.date() <= date.fromisoformat(e["xdt"]) for d in spy.index]]
+        if len(a) and len(b):
+            e["bm"] = round(float(b["Close"].iloc[-1]) / float(a["Open"].iloc[0]) - 1, 5)
+    except Exception:
+        pass
+
+
+def _track_active_on(e: dict, day: date) -> bool:
+    """day の引け後の時点で、この記録がまだ決着していなかったか（同じ銘柄を重複登録しないため）。"""
+    if e.get("st") in ("pending", "open"):
+        return True
+    end = e.get("xdt") or e.get("ed")
+    return bool(end) and date.fromisoformat(end) > day
+
+
+def _load_track() -> dict:
+    try:
+        d = json.loads(TRACK_FILE.read_text(encoding="utf-8"))
+        if isinstance(d, dict) and isinstance(d.get("entries"), list):
+            return d
+    except Exception:
+        pass
+    return {"entries": []}
+
+
+def track_update(picks: list[dict], frames: dict | None, session: date, data: dict | None = None) -> dict:
+    """picks（c,n,p,lim,t,s,xd,xl,rk）を session の推奨として記録し、未決着の記録を判定し直す。"""
+    data = data if data is not None else _load_track()
+    ents = data["entries"]
+    # 配当調整済みの日足は配当落ちのたびに過去の値が下がり、保存した利確/損切（名目値）とずれる。
+    # 判定には調整なしの日足を使う（frames を渡されたらそれを使う＝テスト・遡り計算用）。
+    need = sorted({e["c"] for e in ents if e.get("st") not in TRACK_FINAL} | {p["c"] for p in picks} | {"SPY"})
+    if frames is None:
+        frames = _download_batch(need, "6mo", adjust=False)
+    for e in ents:                                  # 先に既存分を判定（重複登録の判断に使う）
+        if e.get("st") not in TRACK_FINAL:
+            _track_eval(e, frames.get(e["c"]))
+    sd = session.isoformat()
+    for p in picks:
+        if any(e["c"] == p["c"] and (e["sd"] == sd or _track_active_on(e, session)) for e in ents):
+            continue
+        if not (p.get("t") and p.get("s") and p.get("p")):
+            continue
+        e = {"c": p["c"], "n": p.get("n") or p["c"], "sd": sd, "rk": p.get("rk"), "p": p["p"],
+             "lim": p.get("lim") or p["p"], "t": p["t"], "s": p["s"],
+             "xd": p.get("xd"), "xl": p.get("xl"), "st": "pending"}
+        ents.append(_track_eval(e, frames.get(e["c"])))
+    spy = frames.get("SPY")
+    for e in ents:
+        if e.get("st") in ("win", "loss", "time") and "bm" not in e:
+            _track_bench(e, spy)
+    if ents and not data.get("since"):
+        data["since"] = min(e["sd"] for e in ents)
+    data["updated"] = datetime.now(tz=JST).strftime("%Y-%m-%d %H:%M")
+    data["rule"] = {"horizon": TRACK_HORIZON, "entry": "翌営業日・生成時株価以下の指値", "same_day": "損切"}
+    return data
+
+
+def _picks_from(buy_rank: list[Analysis]) -> list[dict]:
+    return [{"c": a.code, "n": a.name, "p": a.price, "lim": (a.ez or {}).get("hi") or a.price,
+             "t": a.tgt, "s": a.stp, "xd": (a.bt or {}).get("avg_days"),
+             "xl": (a.bt or {}).get("avg_days_loss"), "rk": i + 1} for i, a in enumerate(buy_rank)]
+
+
+def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n == 0:
+        return 0.0, 0.0
+    p = k / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def _mean_ci(xs: list[float]) -> tuple[float, float, float]:
+    n = len(xs)
+    m = sum(xs) / n
+    if n < 2:
+        return m, m, m
+    sd = math.sqrt(sum((x - m) ** 2 for x in xs) / (n - 1))
+    h = 1.96 * sd / math.sqrt(n)
+    return m, m - h, m + h
+
+
+def track_stats(data: dict) -> dict:
+    ents = data.get("entries", [])
+    done = [e for e in ents if e.get("st") in ("win", "loss", "time")]
+    opn = [e for e in ents if e.get("st") == "open"]
+    nof = [e for e in ents if e.get("st") == "nofill"]
+    pend = [e for e in ents if e.get("st") == "pending"]
+    out = {"n": len(done), "open": len(opn), "pending": len(pend), "nofill": len(nof),
+           "win": sum(1 for e in done if e["st"] == "win"), "loss": sum(1 for e in done if e["st"] == "loss"),
+           "time": sum(1 for e in done if e["st"] == "time"), "signals": len(done) + len(opn) + len(nof)}
+    out["fill"] = (len(done) + len(opn)) / out["signals"] if out["signals"] else None
+    if done:
+        out["wr"] = out["win"] / len(done)
+        out["wr_ci"] = _wilson(out["win"], len(done))
+        out["avg"], out["avg_lo"], out["avg_hi"] = _mean_ci([e["ret"] for e in done])
+        out["days"] = sum(e["days"] for e in done) / len(done)
+        bm = [e["ret"] - e["bm"] for e in done if e.get("bm") is not None]
+        out["ex"] = _mean_ci(bm) if bm else None
+        ts = [e["tsr"] - e["ret"] for e in done if e.get("tsr") is not None and e.get("xd")]
+        out["ts"] = (_mean_ci(ts), len(ts)) if ts else None
+    return out
+
+
+def _pct(v: float, d: int = 1) -> str:
+    return f'{"+" if v >= 0 else ""}{v * 100:.{d}f}%'
+
+
+def _track_section(data: dict | None, names: dict | None = None) -> str:
+    if not data or not data.get("entries"):
+        return ""
+    st = track_stats(data)
+    names = names or {}
+    def kpi(label, val, sub="", cls=""):
+        return (f'<div class="kpi"><div class="kl">{label}</div><div class="kv {cls}">{val}</div>'
+                + (f'<div class="ks">{sub}</div>' if sub else "") + "</div>")
+    if st["n"]:
+        lo, hi = st["wr_ci"]
+        kp = (kpi("勝率", f'{st["wr"] * 100:.0f}%', f'95%: {lo * 100:.0f}〜{hi * 100:.0f}%')
+              + kpi("平均損益", _pct(st["avg"], 2), f'95%: {_pct(st["avg_lo"], 2)}〜{_pct(st["avg_hi"], 2)}',
+                    "up" if st["avg"] >= 0 else "dn")
+              + kpi("手数料込み", _pct(st["avg"] - 0.0099, 2), "特定・往復約1%", "up" if st["avg"] >= 0.0099 else "dn")
+              + kpi("約定率", f'{st["fill"] * 100:.0f}%' if st["fill"] is not None else "—", f'{st["signals"]}件中'))
+        if st.get("ex"):
+            m, a, b = st["ex"]
+            kp += kpi("S&amp;P500との差", _pct(m, 2), f'95%: {_pct(a, 2)}〜{_pct(b, 2)}', "up" if m >= 0 else "dn")
+        kp += kpi("平均保有", f'{st["days"]:.1f}日', "営業日")
+    else:
+        kp = kpi("決着", "0件", "記録を集めています")
+    summ = (f'決着 {st["n"]}件（利確 {st["win"]}・損切 {st["loss"]}・時間切れ {st["time"]}）／'
+            f'保有中 {st["open"]}件・約定待ち {st["pending"]}件・不約定 {st["nofill"]}件／{_esc(data.get("since", ""))} から記録')
+    ts = ""
+    if st.get("ts") and st["ts"][1] >= 10:
+        (m, a, b), n = st["ts"]
+        ts = (f'<p class="cnote">⏳ 利確の想定日数で売っていた場合との差（{n}件）：'
+              f'<b>{_pct(m, 2)}</b>（95%: {_pct(a, 2)}〜{_pct(b, 2)}）。マイナスなら「持ち続けた方が良かった」。</p>')
+    lab = {"win": ("利確", "up"), "loss": ("損切", "dn"), "time": ("時間切れ", "hold"), "open": ("保有中", "open"),
+           "pending": ("約定待ち", "hold"), "nofill": ("不約定", "hold")}
+    rows = []
+    for e in sorted(data["entries"], key=lambda e: (e["sd"], -(e.get("rk") or 99)), reverse=True)[:20]:
+        name, cls = lab.get(e.get("st"), ("—", "hold"))
+        r = e.get("ret") if e.get("st") in ("win", "loss", "time") else e.get("cur")
+        rv = (f'<span class="tkr {"up" if r >= 0 else "dn"}">{_pct(r)}</span>' if r is not None
+              else '<span class="tkr"></span>')
+        dd = date.fromisoformat(e["sd"])
+        days = f'{e["days"]}日' if e.get("days") else ""
+        rows.append(f'<div class="tk-row"><span class="ma-date">{dd.month}/{dd.day}</span>'
+                    f'<span class="code">{_esc(e["c"])}</span>'
+                    f'<span class="name">{_esc(names.get(e["c"]) or e.get("n") or "")}</span>'
+                    f'<span class="tks {cls}">{name}</span><span class="trd">{days}</span>{rv}</div>')
+    foot = ('<p class="cfoot">※買い候補を「翌営業日に、表示した株価（🎯ゾーン上限）以下の指値で買い、'
+            f'利確／損切に先に届いた方で売る（{TRACK_HORIZON}営業日で時間切れ）」とした場合の実績です。'
+            '同じ日に両方に届いた日は損切として数えています。同じ銘柄が続けて選ばれた日は、決着するまで1件として数えます。'
+            '手数料・税は含みません（特定口座なら往復約1%を引いてください）。件数が少ないうちは信頼区間が広く、良し悪しはまだ言えません。</p>')
+    return (f'<section class="sec"><h2 class="find"><span>📈 ランキングの実績</span><em>TRACK RECORD</em></h2>'
+            f'<div class="coach track"><div class="kpis">{kp}</div><p class="cnote">{summ}</p>{ts}'
+            f'<div class="tks-list">{"".join(rows)}</div>{foot}</div></section>')
+
 def _holding_card(h: dict, amap: dict, valid=None, levels: dict | None = None) -> str:
     code = h.get("code")
     a = amap.get(code)
@@ -3301,8 +3631,10 @@ def _holding_card(h: dict, amap: dict, valid=None, levels: dict | None = None) -
     qty = h.get("qty") or 0
     pl = (f'<div class="pl" data-hold-c="{_esc(code)}" data-avg="{avg}" data-qty="{qty or ""}" '
           f'data-tgt="{a.tgt or ""}" data-stp="{a.stp or ""}">{_hold_pl_html(a.price, avg, a.tgt, a.stp, qty)}</div>'
+          f'{_hold_days_html(h.get("since") or lv.get("set"), not h.get("since"), (a.bt or {}).get("avg_days"), (a.bt or {}).get("avg_days_loss"))}'
           f'<div class="hnote hbasis">利確・損切は{basis}（株価が動いても変わりません）</div>')
     base = _card(0, a, True).replace('<span class="rank">0</span>', '<span class="rank">保有</span>')
+    base = re.sub(r'<span class="btchip">想定 利確[^<]*</span>', "", base)   # 保有期間の行に同じ内容を出す
     if a.fund and a.fund.get("earn"):
         base = base.replace(_earn_html(a.fund["earn"], a.fund.get("earn_est")),
                             _earn_html(a.fund["earn"], a.fund.get("earn_est"), held=True))
@@ -3359,7 +3691,8 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
                     cmeta: dict | None = None,
                     growth: list[Analysis] | None = None,
                     hlevels: dict | None = None,
-                    ma: dict | None = None) -> tuple[str, dict]:
+                    ma: dict | None = None,
+                    track: dict | None = None) -> tuple[str, dict]:
     holdings = holdings or []
     cands = cands or []
     cmeta = cmeta or {}
@@ -3369,9 +3702,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 
     # 機能2: 買い候補ランキング＝「プロ予想乖離 tp>0」かつ「val=割安」の両方を満たす銘柄のみ・スコア降順・最大10件
     #   （analyses はスコア降順のため出現順を維持。検索/バックテストは不変）
-    buy_rank = [a for a in analyses
-                if a.fund and a.fund.get("target_pct") is not None
-                and a.fund["target_pct"] > 0 and a.fund.get("valuation") == "割安"][:10]
+    buy_rank = _buy_rank(analyses)
     if buy_rank:
         buy_cards = "".join(_card(i + 1, a, True) for i, a in enumerate(buy_rank))
         if len(buy_rank) < 10:
@@ -3458,6 +3789,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
   </section>
 
   {_keyed(_section("📈 買い候補ランキング TOP10", "条件：アナリスト予想プラス × 割安判定", buy_cards), "buy", "買い候補")}
+  {_keyed(_track_section(track, {a.code: a.name for a in analyses}), "track", "実績")}
   {_keyed(growth_sec, "growth", "大化け")}
   {_keyed(ma_sec, "ma", "M&A")}
   {_keyed(cand_sec, "cand", "S&P候補")}
@@ -3504,7 +3836,14 @@ def write_dashboard() -> Path:
     except Exception as e:
         print(f"[globe] M&Aシグナル失敗: {e}", file=sys.stderr)
         ma = None
-    html, stocks = build_dashboard(analyses, meta, usdjpy, holdings, cands, cmeta, growth, hlevels, ma)
+    try:    # ランキングの実績（仮想売買）：今日の買い候補を記録し、未決着分を判定し直す
+        track = track_update(_picks_from(_buy_rank(analyses)), None, _signal_session())
+        TRACK_FILE.write_text(json.dumps(track, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    except Exception as e:
+        print(f"[globe] ランキング実績の更新失敗: {e}", file=sys.stderr)
+        traceback.print_exc()
+        track = _load_track()
+    html, stocks = build_dashboard(analyses, meta, usdjpy, holdings, cands, cmeta, growth, hlevels, ma, track)
     (DOCS / "index.html").write_text(html, encoding="utf-8")
     (DOCS / "app.js").write_text(APP_JS + XLINK_JS.replace("__SELF__", "globe"), encoding="utf-8")
     try:    # 株×FX連動（株オラクル・FX Navi・Carry Navi と共通の xmarket.js をそのまま公開する）
