@@ -64,8 +64,9 @@ HOLDINGS_FILE = Path("holdings.txt")
 
 
 def load_holdings() -> list[dict]:
-    """holdings.txt を読む。1行 = 「ティッカー,買値[,利確,損切][,株数株]」。#はコメント。
-    例: SOFI,18.68  /  AAPL,180,210,165  /  GOOGL,292.85,10株（株数は「株」を付けて任意の位置）"""
+    """holdings.txt を読む。1行 = 「ティッカー,買値[,利確,損切][,株数株][,買った日]」。#はコメント。
+    例: SOFI,18.68  /  AAPL,180,210,165  /  GOOGL,292.85,10株,2026-11-20
+    （株数は「株」を付けて、買った日は YYYY-MM-DD で、どちらも任意の位置）"""
     out: list[dict] = []
     if not HOLDINGS_FILE.exists():
         return out
@@ -79,12 +80,22 @@ def load_holdings() -> list[dict]:
             for q in [p for p in parts[1:] if re.fullmatch(r"\d+(?:\.\d+)?\s*株", p)]:
                 qty = float(q.rstrip("株").strip())
                 parts.remove(q)
+            since = None
+            for q in [p for p in parts[1:] if re.fullmatch(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}", p)]:
+                try:
+                    y, m, d = (int(x) for x in re.split(r"[-/]", q))
+                    since = date(y, m, d).isoformat()
+                except ValueError:
+                    print(f"[globe] holdings の日付を無視: {q}", file=sys.stderr)
+                parts.remove(q)
             if len(parts) < 2:
                 continue
             try:
                 rec = {"code": _norm_ticker(parts[0]), "avg": float(parts[1])}
                 if qty and qty > 0:
                     rec["qty"] = qty
+                if since:
+                    rec["since"] = since
                 if len(parts) >= 3:
                     rec["tgt"] = float(parts[2])
                 if len(parts) >= 4:
@@ -612,7 +623,7 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
         tp_pct = (tgt - price) / price
         sl_pct = (stp - price) / price  # 負
         wins = losses = neither = 0
-        days_to_win = []
+        days_to_win, days_to_loss = [], []
         n = len(close)
         horizon = 20  # 20営業日以内
         vals = close.values
@@ -624,7 +635,7 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
             hit = None
             for j in range(i + 1, min(n, i + 1 + horizon)):
                 if lv[j] <= sl:
-                    hit = "L"; break
+                    hit = "L"; days_to_loss.append(j - i); break
                 if hv[j] >= tp:
                     hit = "W"; days_to_win.append(j - i); break
             if hit == "W":
@@ -638,8 +649,9 @@ def barrier_stats(df: pd.DataFrame, price: float, tgt: float, stp: float) -> dic
             return None
         win_rate = round(wins / total * 100, 1)
         avg_days = round(float(np.mean(days_to_win)), 1) if days_to_win else None
+        avg_days_loss = round(float(np.mean(days_to_loss)), 1) if days_to_loss else None
         return {"win_rate": win_rate, "loss_rate": round(losses / total * 100, 1),
-                "n": total, "avg_days": avg_days}
+                "n": total, "avg_days": avg_days, "avg_days_loss": avg_days_loss}
     except Exception as e:
         print(f"[globe] barrier_stats失敗: {e}", file=sys.stderr)
         return None
@@ -1741,9 +1753,13 @@ def _card(rank: int, a: Analysis, show_levels: bool) -> str:
     # バリア法勝率
     bt = ""
     if a.bt:
-        avg = f'・想定{a.bt["avg_days"]}日' if a.bt.get("avg_days") else ""
+        dw, dl = a.bt.get("avg_days"), a.bt.get("avg_days_loss")
+        span = ""
+        if dw or dl:   # 過去1年で「利確／損切に届いた時」それぞれ何営業日かかったかの平均
+            span = (f'<span class="btchip">想定 利確{dw if dw else "—"}日／損切{dl if dl else "—"}日</span>')
         bt = (f'<div class="bt"><span class="btchip win">利確勝率 {a.bt["win_rate"]}%</span>'
-              f'<span class="btchip">母数 {a.bt["n"]}{avg}</span></div>')
+              f'<span class="btchip loss">損切率 {a.bt["loss_rate"]}%</span>{span}'
+              f'<span class="btchip">母数 {a.bt["n"]}</span></div>')
     reasons = ""
     if a.reasons:
         reasons = '<div class="reasons">' + "".join(
@@ -2234,6 +2250,11 @@ background:linear-gradient(140deg,rgba(240,207,115,.28),rgba(255,255,255,.02) 40
 .hnote{font-size:11px;color:var(--mut);margin-left:8px;font-weight:600}
 .pl .hnote,.pl .amt{display:inline-block;white-space:nowrap}
 .hbasis{display:block;margin:6px 2px 0;font-weight:600}
+.hdays{margin-top:8px;font-size:12.5px;font-weight:800;color:var(--fg);padding:8px 12px;border-radius:12px;background:rgba(120,150,255,.07);border:1px solid rgba(120,150,255,.2)}
+.hdays .ezn{display:block;margin:2px 0 0}
+.hdn{display:block;margin-top:4px;font-size:11.5px;font-weight:700;line-height:1.6;color:var(--mut)}
+.hdays.late{border-color:rgba(240,207,115,.4);background:rgba(240,207,115,.07)}.hdays.late .hdn{color:var(--gold)}
+.hdays.over{border-color:rgba(255,190,90,.45);background:rgba(255,190,90,.08)}.hdays.over .hdn{color:#ffd38a}
 .hold-sum{margin:0 0 12px;padding:14px 16px;border:1px solid rgba(240,207,115,.22);border-radius:var(--r);
 background:linear-gradient(135deg,rgba(240,207,115,.10),rgba(20,30,58,.6));font-size:13px;color:var(--fg);box-shadow:var(--shadow)}
 .hold-sum b{font-size:16px}.hold-sum b.up{color:var(--up)}.hold-sum b.dn{color:var(--dn)}
@@ -2250,6 +2271,7 @@ background:linear-gradient(135deg,rgba(240,207,115,.10),rgba(20,30,58,.6));font-
 .fund,.bt,.reasons{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .fchip,.btchip,.chip{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);background:rgba(255,255,255,.02)}
 .btchip.win{color:var(--up);border-color:rgba(61,220,132,.38)}
+.btchip.loss{color:var(--dn);border-color:rgba(255,107,122,.38)}
 .chip{color:#d9be72;border-color:rgba(240,207,115,.22)}
 /* ── M&A ── */
 .ma{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:6px 14px 10px;box-shadow:var(--shadow)}
@@ -2371,6 +2393,25 @@ APP_JS = r"""
     if (days <= 14) return '<div class="earn soon"' + attrs + '>' + lab + '<span class="ezn">' +
       (held ? '発表で損切りを飛び越えて下がることあり。持ち越すか（一部利確するか）を事前に決める' : '発表で損切りを飛び越えて下がることあり。新規買いは発表後に') + '</span></div>';
     return '<div class="earn"' + attrs + '>' + lab + '</div>';
+  }
+  /* 保有期間（Python の _hold_days_html と同じ表示）。営業日は生成時点の数＋その後の平日で数え直す */
+  function holdDaysHtml(el) {
+    var sd = el.getAttribute('data-since'), asof = el.getAttribute('data-asof'); if (!sd || !asof) return null;
+    var n = etDate(Date.now()), today = Date.UTC(n.year, n.month - 1, n.day);
+    function utc(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+    var s0 = utc(sd), a0 = utc(asof); if (today < s0) return null;
+    var td = parseInt(el.getAttribute('data-td'), 10) || 0;
+    for (var t = a0 + 86400000; t <= today; t += 86400000) { var w = new Date(t).getUTCDay(); if (w !== 0 && w !== 6) td++; }
+    var cal = Math.round((today - s0) / 86400000), xd = parseFloat(el.getAttribute('data-xd')) || 0, xl = parseFloat(el.getAttribute('data-xl')) || 0;
+    var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
+    var cls = 'hdays', note = '';
+    if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証では、ここで売るより利確／損切まで持つ方が平均で良い結果（' + HORIZON + '営業日で見直し）'; }
+    var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
+    return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
+  }
+  function refreshHoldDays() {
+    document.querySelectorAll('.hdays[data-since]').forEach(function (el) { var r = holdDaysHtml(el); if (r) { el.className = r.cls; el.innerHTML = r.html; } });
   }
   function refreshEarn() {
     document.querySelectorAll('.earn[data-earn]').forEach(function (el) {
@@ -2613,7 +2654,7 @@ APP_JS = r"""
   /* ── 取引コーチ：資金管理（推奨株数）・手数料チェック・取引成績（すべて端末内で完結） ──
      ※ 取引履歴は個人情報のため、リポジトリ（公開）には一切送らず localStorage にだけ保存する。 */
   var RISK_KEY = 'go_risk_v1', TR_KEY = 'go_trades_v1';
-  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0;   /* SBI米国株 0.495%(税込)/片道 */
+  var FEE = 0.00495, FEE_RT = 0.0099, MAX_POS = 0.25, MIN_EDGE = 2.0, HORIZON = 20;   /* SBI米国株 0.495%(税込)/片道 */
   function rateNow() { return RATE > 0 ? RATE : 150; }
   function yen(v) { return '¥' + Math.round(v).toLocaleString(); }
   function getRisk() { try { var o = JSON.parse(localStorage.getItem(RISK_KEY) || 'null'); return (o && o.cap > 0) ? o : { cap: 0, pct: 1 }; } catch (e) { return { cap: 0, pct: 1 }; } }
@@ -2878,7 +2919,7 @@ APP_JS = r"""
   }
 
   function init() {
-    renderCoach(); renderHolds(); refreshEarn(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
+    renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
   }
@@ -3270,6 +3311,48 @@ def holding_levels(holdings: list[dict], amap: dict) -> dict[str, dict]:
     return out
 
 
+TRACK_HORIZON = 20   # 時間切れ（営業日）。ランキング実績の判定と保有の見直し目安で共通
+
+
+def _trading_days_after(since: date, today: date) -> int:
+    """since の翌日から today までの NY 市場の営業日数（買った日は 0 営業日目）。"""
+    n, d = 0, since
+    while d < today:
+        d += timedelta(days=1)
+        if _is_trading_day(d):
+            n += 1
+    return n
+
+
+def _hold_days_html(since: str | None, inferred: bool, xd, xl, today: date | None = None) -> str:
+    """保有期間（JS の holdDaysHtml と同じ表示）。xd/xl = 利確/損切に届くまでの想定営業日数。"""
+    try:
+        sd = date.fromisoformat(str(since))
+    except (TypeError, ValueError):
+        return ""
+    today = today or _et_now().date()
+    if sd > today:
+        return ""
+    cal, td = (today - sd).days, _trading_days_after(sd, today)
+    exp = ""
+    if xd or xl:
+        exp = f'・想定 利確{xd if xd else "—"}日／損切{xl if xl else "—"}日'
+    cls, note = "hdays", ""
+    if td >= TRACK_HORIZON:
+        cls += " over"
+        note = (f'⌛ {TRACK_HORIZON}営業日を経過。実績の時間切れルールでは手仕舞いの時期。'
+                '勢いが残っているか見直しを')
+    elif xd and td > float(xd):
+        cls += " late"
+        note = ('利確の想定を超えました。検証では、ここで売るより利確／損切まで持つ方が平均で良い結果'
+                f'（{TRACK_HORIZON}営業日で見直し）')
+    src = f'<span class="ezn">（{sd.month}/{sd.day} の登録日から。holdings.txt に買った日を書くと正確）</span>' if inferred else ""
+    return (f'<div class="{cls}" data-since="{sd.isoformat()}" data-inf="{1 if inferred else ""}" '
+            f'data-xd="{xd or ""}" data-xl="{xl or ""}" data-asof="{today.isoformat()}" data-td="{td}">'
+            f'⏱ 保有 {cal}日（{td}営業日）{exp}{src}'
+            + (f'<span class="hdn">{note}</span>' if note else "") + '</div>')
+
+
 def _holding_card(h: dict, amap: dict, valid=None, levels: dict | None = None) -> str:
     code = h.get("code")
     a = amap.get(code)
@@ -3301,6 +3384,7 @@ def _holding_card(h: dict, amap: dict, valid=None, levels: dict | None = None) -
     qty = h.get("qty") or 0
     pl = (f'<div class="pl" data-hold-c="{_esc(code)}" data-avg="{avg}" data-qty="{qty or ""}" '
           f'data-tgt="{a.tgt or ""}" data-stp="{a.stp or ""}">{_hold_pl_html(a.price, avg, a.tgt, a.stp, qty)}</div>'
+          f'{_hold_days_html(h.get("since") or lv.get("set"), not h.get("since"), (a.bt or {}).get("avg_days"), (a.bt or {}).get("avg_days_loss"))}'
           f'<div class="hnote hbasis">利確・損切は{basis}（株価が動いても変わりません）</div>')
     base = _card(0, a, True).replace('<span class="rank">0</span>', '<span class="rank">保有</span>')
     if a.fund and a.fund.get("earn"):
