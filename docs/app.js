@@ -74,7 +74,7 @@
     var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
     var cls = 'hdays', note = '';
     if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
-    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証では、ここで売るより利確／損切まで持つ方が平均で良い結果（' + HORIZON + '営業日で見直し）'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより利確／損切まで持つ方が平均+0.3%良好。' + HORIZON + '営業日で見直し'; }
     var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
     return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
   }
