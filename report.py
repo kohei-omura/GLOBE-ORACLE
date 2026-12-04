@@ -2122,20 +2122,93 @@ def _ma_section(ma: dict | None, amap: dict, focus: dict[str, str]) -> str:
             f'<em>13D・戦略的選択肢・買収合意</em></h2><div class="ma">{body}</div>{foot}</section>')
 
 
+# ヘッダーのイラスト（オリジナルのSVG。夜の摩天楼・黄金の雄牛・光るデータの軌跡・右肩上がりの矢印）
+HERO_SVG = r"""<svg class="hero-art" viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="夜のニューヨークの摩天楼を背景に、光るデータの軌跡をまとった黄金の雄牛が右肩上がりの矢印へ駆け上がるイラスト" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030713"/><stop offset=".55" stop-color="#0a1736"/><stop offset="1" stop-color="#0d2047"/></linearGradient>
+    <radialGradient id="hGlow" cx=".72" cy=".55" r=".55"><stop offset="0" stop-color="#2ee59d" stop-opacity=".22"/><stop offset=".5" stop-color="#38d6ff" stop-opacity=".08"/><stop offset="1" stop-color="#38d6ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".35" stop-color="#f2cf6b"/><stop offset=".7" stop-color="#c99a35"/><stop offset="1" stop-color="#8a6220"/></linearGradient>
+    <linearGradient id="hGoldD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8ad4a"/><stop offset="1" stop-color="#6e4c18"/></linearGradient>
+    <linearGradient id="hTrailA" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#38d6ff" stop-opacity="0"/><stop offset=".45" stop-color="#38d6ff"/><stop offset="1" stop-color="#2ee59d"/></linearGradient>
+    <linearGradient id="hTrailB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2ee59d" stop-opacity="0"/><stop offset=".5" stop-color="#2ee59d"/><stop offset="1" stop-color="#9ff7d4"/></linearGradient>
+    <linearGradient id="hArrow" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35" stop-opacity=".2"/><stop offset=".5" stop-color="#f2cf6b"/><stop offset="1" stop-color="#fff1c2"/></linearGradient>
+    <linearGradient id="hFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16295a"/><stop offset="1" stop-color="#0c1a3d"/></linearGradient>
+    <linearGradient id="hNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1633"/><stop offset="1" stop-color="#050b1c"/></linearGradient>
+    <filter id="hBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
+    <filter id="hBull" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#f2cf6b" flood-opacity=".55"/></filter>
+    <pattern id="hGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#38d6ff" stroke-opacity=".07" stroke-width=".6"/></pattern>
+  </defs>
+  <rect width="400" height="230" fill="url(#hSky)"/>
+  <rect width="400" height="230" fill="url(#hGrid)"/>
+  <rect width="400" height="230" fill="url(#hGlow)"/>
+  <g fill="#cfe6ff" opacity=".55"><circle cx="34" cy="22" r=".8"/><circle cx="92" cy="40" r=".6"/><circle cx="150" cy="14" r=".9"/><circle cx="214" cy="30" r=".6"/><circle cx="262" cy="12" r=".7"/><circle cx="330" cy="26" r=".8"/><circle cx="378" cy="48" r=".6"/><circle cx="60" cy="64" r=".5"/></g>
+  <!-- 遠景の摩天楼 -->
+  <path fill="url(#hFar)" d="M0 230V150h14v-18h10v18h8v-40h16v40h6v-62h4v-10h4v10h4v62h10v-30h18v30h8v-52h12l4-8 4 8h6v52h10v-24h16v24h6v-70h5v-12h3v-10h2v10h3v12h5v70h10v-34h20v34h8v-46h14v46h6v-26h16v26h8v-58h6v-14h8v14h6v58h10v-36h18v36h8v-28h14v28h10v80z"/>
+  <path fill="url(#hFar)" d="M330 230v-96h10v-14h12v14h8v-44h6v-10h6v10h6v44h22v96z"/>
+  <!-- 近景の摩天楼（窓明かり付き） -->
+  <path fill="url(#hNear)" d="M0 230v-44h22v-14h18v14h14v-34h20v34h12v-56h8v-8h10v8h8v56h10v-22h22v22h16v-40h18v40h10v-28h20v28h12v-50h6v-10h12v10h6v50h12v-20h24v20h10v-36h22v36h14v-24h16v54z"/>
+  <path fill="url(#hNear)" d="M342 230v-58h16v-18h14v18h28v58z"/>
+  <g fill="#f2cf6b" opacity=".5">
+    <rect x="58" y="160" width="2" height="2"/><rect x="64" y="168" width="2" height="2"/><rect x="58" y="176" width="2" height="2"/>
+    <rect x="94" y="140" width="2" height="2"/><rect x="100" y="152" width="2" height="2"/><rect x="94" y="164" width="2" height="2"/><rect x="100" y="180" width="2" height="2"/>
+    <rect x="162" y="172" width="2" height="2"/><rect x="168" y="184" width="2" height="2"/>
+    <rect x="262" y="158" width="2" height="2"/><rect x="268" y="170" width="2" height="2"/><rect x="262" y="186" width="2" height="2"/>
+    <rect x="320" y="180" width="2" height="2"/><rect x="328" y="192" width="2" height="2"/>
+  </g>
+  <g fill="#38d6ff" opacity=".45"><rect x="364" y="182" width="2" height="2"/><rect x="380" y="196" width="2" height="2"/><rect x="130" y="186" width="2" height="2"/><rect x="214" y="190" width="2" height="2"/><rect x="290" y="174" width="2" height="2"/><rect x="356" y="200" width="2" height="2"/></g>
+  <!-- データの軌跡（光） -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-10 214C70 206 110 178 160 168S240 140 270 112 330 64 392 30" stroke="url(#hTrailA)" stroke-width="5" opacity=".35" filter="url(#hBlur)"/>
+    <path class="h-flow" d="M-10 214C70 206 110 178 160 168S240 140 270 112 330 64 392 30" stroke="url(#hTrailA)" stroke-width="1.8"/>
+    <path d="M10 226C90 214 140 196 190 182S270 150 300 122 350 82 400 58" stroke="url(#hTrailB)" stroke-width="4" opacity=".3" filter="url(#hBlur)"/>
+    <path class="h-flow h-flow2" d="M10 226C90 214 140 196 190 182S270 150 300 122 350 82 400 58" stroke="url(#hTrailB)" stroke-width="1.4"/>
+    <path d="M40 200C110 196 150 172 200 156S262 128 288 100" stroke="#38d6ff" stroke-width=".8" stroke-dasharray="2 5" opacity=".7"/>
+  </g>
+  <g fill="#9ff7d4"><circle cx="160" cy="168" r="2"/><circle cx="270" cy="112" r="2.2"/><circle cx="300" cy="122" r="1.8"/><circle cx="190" cy="182" r="1.6"/></g>
+  <g fill="#38d6ff"><circle class="h-blink" cx="232" cy="146" r="1.8"/><circle cx="330" cy="64" r="2"/></g>
+  <!-- 右肩上がりの矢印 -->
+  <g filter="url(#hBull)">
+    <path d="M150 196L214 160 246 172 330 92" fill="none" stroke="url(#hArrow)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M314 82L352 64 342 104Z" fill="#fff1c2"/>
+  </g>
+  <!-- 黄金の雄牛 -->
+  <g transform="translate(176 52) rotate(-14) scale(.78)" filter="url(#hBull)">
+    <!-- 奥の脚 -->
+    <path fill="url(#hGoldD)" d="M112 82l20 14 12 12-4 4-14-10-18-12zM60 80l-20 16-8 12 5 3 11-11 18-14z"/>
+    <!-- 胴体 -->
+    <path fill="url(#hGold)" d="M28 38C34 30 56 26 80 24 96 22 104 14 116 14 126 14 132 20 138 28L144 30C150 22 156 16 164 11 160 19 156 26 152 33 158 38 162 46 166 56 168 62 164 68 156 66L146 63C140 62 134 62 130 66 128 72 128 78 132 82L150 98 158 108 153 112 141 103 122 88C112 86 100 84 86 84 78 84 70 84 64 86L50 100 40 112 34 109 42 96 52 80C42 74 34 64 30 54L22 52C16 56 10 60 4 58 10 54 16 48 20 44 22 40 25 38 28 38Z"/>
+    <!-- 面（ローポリの光） -->
+    <g fill="#fff1c2" opacity=".35"><path d="M80 24C96 22 104 14 116 14L106 40 78 42Z"/><path d="M138 28L152 33 140 50 126 40Z"/></g>
+    <g fill="#6e4c18" opacity=".35"><path d="M64 86L86 84 96 70 70 66Z"/><path d="M30 54L50 58 52 80C42 74 34 64 30 54Z"/></g>
+    <path d="M78 42L106 40 126 40M96 70L106 40M126 40L130 66" stroke="#fff1c2" stroke-opacity=".35" stroke-width=".8" fill="none"/>
+    <!-- 目と鼻 -->
+    <circle cx="150" cy="46" r="2" fill="#2a1a05"/>
+    <circle cx="161" cy="60" r="1.4" fill="#2a1a05"/>
+  </g>
+  <!-- 走りの残光 -->
+  <g fill="none" stroke-linecap="round" opacity=".8">
+    <path d="M170 132l-44 18" stroke="#38d6ff" stroke-width="1.4"/><path d="M176 144l-58 22" stroke="#2ee59d" stroke-width="1.2"/><path d="M186 120l-30 10" stroke="#9ff7d4" stroke-width="1"/>
+  </g>
+</svg>"""
+
+
 CSS_STR = r"""
 :root{
---bg:#060a17;--bg2:rgba(255,255,255,.04);--card:rgba(20,30,58,.62);--card2:rgba(26,38,72,.72);
+--bg:#040915;--bg2:rgba(255,255,255,.04);--card:rgba(20,30,58,.62);--card2:rgba(26,38,72,.72);
 --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);
 --fg:#eef2ff;--mut:#8b9bc0;--dim:#5e6e93;
 --gold:#f0cf73;--gold2:#c9a54d;--goldglow:rgba(240,207,115,.18);
---buy:#3ddc84;--sell:#ff6b7a;--hold:#8b9bc0;--up:#3ddc84;--dn:#ff6b7a;
+--buy:#2ee59d;--sell:#ff6b7a;--hold:#8b9bc0;--up:#2ee59d;--dn:#ff6b7a;
+--neon:#38d6ff;--emerald:#2ee59d;--neonglow:rgba(56,214,255,.16);
 --r:18px;--shadow:0 10px 30px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.04) inset}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:64px}
 body{background:
- radial-gradient(900px 500px at 12% -10%,rgba(80,110,255,.22),transparent 60%),
- radial-gradient(700px 420px at 100% 0%,rgba(240,207,115,.12),transparent 60%),
- radial-gradient(800px 600px at 50% 120%,rgba(61,220,132,.06),transparent 60%),var(--bg);
+ radial-gradient(900px 520px at 10% -12%,rgba(56,214,255,.16),transparent 60%),
+ radial-gradient(720px 440px at 100% 0%,rgba(240,207,115,.12),transparent 60%),
+ radial-gradient(800px 600px at 50% 115%,rgba(46,229,157,.08),transparent 60%),
+ linear-gradient(rgba(56,214,255,.035) 1px,transparent 1px) 0 0/100% 28px,
+ linear-gradient(90deg,rgba(56,214,255,.035) 1px,transparent 1px) 0 0/28px 100%,var(--bg);
  background-attachment:fixed;color:var(--fg);
  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
  line-height:1.55;padding-bottom:72px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;
@@ -2210,7 +2283,7 @@ font-size:15px;outline:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:b
 padding:15px 16px;box-shadow:var(--shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
 animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 .card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
-background:linear-gradient(140deg,rgba(240,207,115,.28),rgba(255,255,255,.02) 40%,rgba(120,150,255,.12));
+background:linear-gradient(140deg,rgba(240,207,115,.30),rgba(255,255,255,.02) 42%,rgba(56,214,255,.16) 80%,rgba(46,229,157,.18));
 -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .row1{display:flex;align-items:center;gap:8px}
@@ -2337,6 +2410,34 @@ color:#1a1405;background:linear-gradient(135deg,#f6dd8f,#c9a54d);border:none;fon
 .sz.warn{background:rgba(255,107,122,.08);border-color:rgba(255,107,122,.3);color:#ffb3bb}
 .sz.mute{background:none;border:none;padding:0 2px;font-size:11px;color:var(--mut);font-weight:600}
 @media (max-width:420px){.kpis{grid-template-columns:repeat(2,1fr)}}
+/* ── ヒーロー（摩天楼×黄金の雄牛×データの軌跡） ── */
+.hero{position:relative;margin:16px 0 6px;border-radius:22px;overflow:hidden;isolation:isolate;
+box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(56,214,255,.16),0 0 44px rgba(56,214,255,.10)}
+.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+background:linear-gradient(180deg,transparent 55%,rgba(4,9,21,.75)),linear-gradient(115deg,rgba(255,255,255,.07),transparent 30%)}
+.hero-art{display:block;width:100%;height:auto;aspect-ratio:400/230}
+.hero-cap{position:absolute;left:0;right:0;bottom:10px;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;
+font-size:9.5px;font-weight:800;letter-spacing:.34em;color:var(--gold)}
+.hero-cap i{width:34px;height:1px;background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald))}
+.hero-cap span:last-child{color:var(--neon)}
+.h-flow{stroke-dasharray:14 9;animation:hflow 3.2s linear infinite}
+.h-flow2{animation-duration:4.4s}
+.h-blink{animation:hblink 2.4s ease-in-out infinite}
+@keyframes hflow{to{stroke-dashoffset:-92}}
+@keyframes hblink{50%{opacity:.25}}
+/* 伝統（金）×テクノロジー（ネオン）の差し色 */
+.brand small::after{content:"";display:block;width:56px;height:2px;margin:8px auto 0;border-radius:2px;
+background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald));box-shadow:0 0 10px var(--neonglow)}
+.sec-h{position:relative;overflow:hidden}
+.sec-h::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;
+background:linear-gradient(180deg,var(--gold),var(--neon),var(--emerald))}
+.chev{color:var(--neon)}
+.nav a:hover,.nav a:focus-visible{border-color:rgba(56,214,255,.5);box-shadow:0 0 0 3px var(--neonglow);outline:none}
+.nav a .n{color:var(--neon)}
+#q:focus{border-color:rgba(56,214,255,.6);box-shadow:0 0 0 4px var(--neonglow)}
+.card:hover::before{background:linear-gradient(140deg,rgba(240,207,115,.5),rgba(56,214,255,.25) 45%,rgba(46,229,157,.35))}
+.bar-pos{background:linear-gradient(90deg,var(--neon),var(--emerald));box-shadow:0 0 10px rgba(46,229,157,.35)}
+@media (min-width:700px){.hero-art{aspect-ratio:auto;height:300px}}
 @media (min-width:700px){.wrap{max-width:720px}.price{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 """
@@ -2586,7 +2687,7 @@ APP_JS = r"""
     rows.forEach(function (r) { tot += (r[1] - r[0]) * (real ? r[2] : 1); if (r[1] >= r[0]) win++; if (real && r[3]) risk += Math.max(0, (r[0] - r[3]) * r[2]); });
     var R = rateNow();
     box.innerHTML = '💼 合計評価損益 <b class="' + (tot >= 0 ? 'up' : 'dn') + '">' + (tot >= 0 ? '+' : '−') + fmtMoney(Math.abs(tot)) + '</b>' +
-      (jpyOn() ? '' : '（¥換算 ' + yen(tot * R) + '）') + '／ 含み益' + win + '銘柄・含み損' + (rows.length - win) + '銘柄' +
+      (jpyOn() ? '' : '（¥換算 ' + (tot < 0 ? '−' : '') + yen(Math.abs(tot * R)) + '）') + '／ 含み益' + win + '銘柄・含み損' + (rows.length - win) + '銘柄' +
       (real ? '' : '<span class="hold-sum-note">（1株あたり合算・holdings.txt に「10株」と書くと実額表示）</span>') +
       (risk > 0 ? '<div class="hold-risk">損切りが全部当たった時の損失 <b>−' + fmtMoney(risk) + '</b>' + (jpyOn() ? '' : '（' + yen(risk * R) + '）') + '</div>' : '');
   }
@@ -3228,18 +3329,29 @@ def _gen_icons() -> None:
         print(f"[globe] Pillow無しでアイコン生成skip: {e}", file=sys.stderr)
         return
     for size, path in [(192, "icon-192.png"), (512, "icon-512.png"), (180, "apple-touch-icon.png")]:
-        p = DOCS / path
-        img = Image.new("RGB", (size, size), (10, 15, 30))
+        # ヒーローと同じ世界観：夜の摩天楼・ネオンとエメラルドの軌跡・右肩上がりの金の矢印
+        S = 4 * size                                          # 4倍で描いて縮小（なめらかな線）
+        img = Image.new("RGB", (S, S), (4, 9, 21))
         d = ImageDraw.Draw(img)
-        cx = cy = size / 2
-        r = size * 0.36
-        # 地球儀（金の輪）
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(232, 201, 106), width=max(3, size // 40))
-        d.ellipse([cx - r * 0.45, cy - r, cx + r * 0.45, cy + r], outline=(202, 166, 76), width=max(2, size // 60))
-        d.line([cx - r, cy, cx + r, cy], fill=(202, 166, 76), width=max(2, size // 60))
-        d.line([cx - r, cy - r * 0.5, cx + r, cy - r * 0.5], fill=(202, 166, 76), width=max(1, size // 90))
-        d.line([cx - r, cy + r * 0.5, cx + r, cy + r * 0.5], fill=(202, 166, 76), width=max(1, size // 90))
-        img.save(p)
+        for y in range(S):                                    # 上:深いネイビー → 下:少し明るいネイビー
+            t = y / S
+            d.line([(0, y), (S, y)], fill=(int(4 + 9 * t), int(9 + 23 * t), int(21 + 50 * t)))
+        u = S / 100.0
+        bld = [(4, 70, 14), (16, 52, 12), (28, 62, 10), (38, 40, 12), (50, 58, 10), (60, 46, 14), (74, 64, 10), (84, 54, 14)]
+        for x, top, w in bld:                                 # 摩天楼
+            d.rectangle([x * u, top * u, (x + w) * u, S], fill=(14, 30, 70))
+        d.rectangle([43 * u, 32 * u, 45 * u, 40 * u], fill=(14, 30, 70))   # 尖塔
+        for x, y in [(19, 60), (23, 68), (41, 50), (63, 54), (67, 62), (88, 62)]:
+            d.rectangle([x * u, y * u, (x + 1.6) * u, (y + 1.6) * u], fill=(242, 207, 107))
+        trail = [(0, 90), (24, 84), (46, 74), (64, 58), (82, 38), (100, 24)]
+        d.line([(x * u, y * u) for x, y in trail], fill=(56, 214, 255), width=int(2.2 * u), joint="curve")
+        trail2 = [(0, 97), (30, 90), (54, 80), (72, 64), (90, 46), (100, 38)]
+        d.line([(x * u, y * u) for x, y in trail2], fill=(46, 229, 157), width=int(1.6 * u), joint="curve")
+        arrow = [(16, 80), (38, 62), (50, 70), (74, 40)]
+        d.line([(x * u, y * u) for x, y in arrow], fill=(242, 207, 107), width=int(7 * u), joint="curve")
+        d.polygon([(66 * u, 33 * u), (86 * u, 22 * u), (82 * u, 46 * u)], fill=(255, 241, 194))
+        img = img.resize((size, size), Image.LANCZOS)
+        img.save(DOCS / path)
     print("[globe] PWAアイコン生成完了", file=sys.stderr)
 
 
@@ -3249,8 +3361,8 @@ def _manifest() -> str:
         "short_name": "GLOBE",
         "start_url": "./index.html",
         "display": "standalone",
-        "background_color": "#0a0f1e",
-        "theme_color": "#0a0f1e",
+        "background_color": "#040915",
+        "theme_color": "#040915",
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
             {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
@@ -3673,7 +3785,7 @@ def _hold_sum_html(rows: list[tuple], usdjpy: float) -> str:
     real = all(q for _, _, q, _ in rows)
     tot = sum((px - avg) * (q if real else 1) for avg, px, q, _ in rows)
     win = sum(1 for avg, px, *_ in rows if px >= avg)
-    yen = f"¥{round(tot * usdjpy):,}" if usdjpy else "¥—"
+    yen = f'{"−" if tot < 0 else ""}¥{abs(round(tot * usdjpy)):,}' if usdjpy else "¥—"
     note = "" if real else '<span class="hold-sum-note">（1株あたり合算・holdings.txt に「10株」と書くと実額表示）</span>'
     risk = ""
     if real:
@@ -3755,7 +3867,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GLOBE ORACLE — 米国株オラクル</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#060a17">
+<meta name="theme-color" content="#040915">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>{CSS_STR}{XLINK_CSS}</style>
@@ -3766,6 +3878,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 <div class="wrap">
   <header>
     <div class="brand">GLOBE ORACLE<small>US STOCK ORACLE</small></div>
+    <div class="hero">{HERO_SVG}<div class="hero-cap"><span>TRADITION</span><i></i><span>TECHNOLOGY</span></div></div>
     <a class="xapp" href="https://kohei-omura.github.io/kabu-oracle/">🇯🇵 日本株は 株オラクル ›</a>
     <div class="meta">
       <span id="mkt" class="mkt closed">NY市場：—</span>
