@@ -3254,6 +3254,51 @@ footer{color:var(--mut);border-top:2px solid var(--slate)}
 .xl-mk.jp{color:#c4362b;background:rgba(196,54,43,.1)}.xl-mk.us{color:#1f4fa3;background:rgba(31,79,163,.1)}
 #xmarket .xm{--xl:var(--line);--xl2:var(--line2);--xc:var(--card)}
 header .xapp{color:var(--gold)}
+
+/* ══════════ ガラスとNYの小物 ══════════ */
+/* 背景：朝の空の光（ガラス越しに透ける色）＋線画のマンハッタン（画面下に固定） */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+background:radial-gradient(42vmax 34vmax at 8% 30%,rgba(155,59,44,.20),transparent 70%),
+radial-gradient(40vmax 32vmax at 96% 44%,rgba(120,170,235,.30),transparent 70%),
+radial-gradient(36vmax 28vmax at 70% 92%,rgba(255,194,14,.26),transparent 70%),
+radial-gradient(30vmax 24vmax at 22% 86%,rgba(46,180,140,.14),transparent 70%)}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:min(34vh,260px);z-index:-1;pointer-events:none;opacity:.22;
+background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20800%20220%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239b3b2c%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%20212H800%22/%3E%3Cpath%20d%3D%22M52%20212v-28h28v28M58%20184l2-10h12l2%2010M62%20174l2-34%204-4%204%204%202%2034M66%20136v-6M70%20136l6-40M74%2092l4-6%202%206z%22/%3E%3Cpath%20d%3D%22M130%20212v-62h14v62M196%20212v-62h14v62M134%20170l3-8%203%208v20h-6zM202%20170l3-8%203%208v20h-6zM100%20198q30-6%2030-48M144%20150q26%2052%2052%200M210%20150q0%2042%2030%2048M96%20198h150%22/%3E%3Cpath%20d%3D%22M150%20160v38M160%20172v26M170%20176v22M180%20172v26M190%20160v38%22%20stroke-width%3D%22.6%22/%3E%3Cpath%20d%3D%22M300%20212v-70h8v-60h6v-14h6v-12h6v-14h12v14h6v12h6v14h6v60h8v70M326%2064v-26M332%2038V8%22/%3E%3Cpath%20d%3D%22M420%20212V96h22v116M420%2096a11%2011%200%200%201%2022%200M424%2086a7%207%200%200%201%2014%200M427%2078a4%204%200%200%201%208%200M431%2074V44%22/%3E%3Cpath%20d%3D%22M470%20212v-52h30v-20h20v72M540%20212v-90h26v90M590%20212v-60h24v60%22/%3E%3Cpath%20d%3D%22M660%20212l8-150h28l8%20150M668%2062l14%20150%2014-150M682%2062V20%22/%3E%3Cpath%20d%3D%22M730%20212v-70h20v-24h16v94M772%20212v-46h28%22/%3E%3C/g%3E%3C/svg%3E") center bottom/auto 100% repeat-x}
+/* ガラス：半透明＋背景ぼかし＋上辺の光 */
+.card,.sec-h,.ma,.coach,.hold-sum,#q{background:rgba(255,252,245,.58)!important;
+backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
+border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 32px rgba(60,40,20,.10)}
+.hold-sum{background:linear-gradient(135deg,rgba(255,236,180,.55),rgba(255,252,245,.45))!important}
+.pl,.kpi,.cfoot,.ez,.hdays,.sz,.lv,.fchip,.btchip,.xl-i,.xl-h,.xl-verdict,#xmarket .xm-v{
+background:rgba(255,255,255,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.7)}
+#xmarket .xm{--xc:rgba(255,255,255,.42)}
+.xl{--card:rgba(255,255,255,.42)}
+/* 目次：コンクリートのガラス＋イエローキャブのチェッカー帯 */
+.nav{background:rgba(30,32,38,.72);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-bottom:0}
+.nav{background:repeating-conic-gradient(#1d2127 0 25%,#ffc20e 0 50%) left bottom/8px 8px repeat-x,rgba(30,32,38,.72);padding-bottom:16px}
+/* セクション見出しにNYの道路標識（緑の札） */
+.sec-h{overflow:visible}
+.sec-h::after{position:absolute;top:-8px;right:16px;z-index:2;font:800 8.5px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;color:#fff;
+background:#0f6b3f;padding:4px 6px 3px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 2px 6px rgba(15,107,63,.3);
+text-transform:uppercase;white-space:nowrap}
+.sec[data-key="hold"]>.sec-h::after{content:"Wall St"}
+.sec[data-key="xlink"]>.sec-h::after{content:"Broadway"}
+.sec[data-key="xmarket"]>.sec-h::after{content:"Exchange Pl"}
+.sec[data-key="coach"]>.sec-h::after{content:"5 Av"}
+.sec[data-key="buy"]>.sec-h::after{content:"Times Sq"}
+.sec[data-key="track"]>.sec-h::after{content:"Liberty St"}
+.sec[data-key="growth"]>.sec-h::after{content:"Brooklyn"}
+.sec[data-key="ma"]>.sec-h::after{content:"Park Av"}
+.sec[data-key="cand"]>.sec-h::after{content:"Madison Av"}
+.sec[data-key="watch"]>.sec-h::after{content:"Bleecker St"}
+.sec{margin-top:24px}
+/* フッター：チェッカー帯・線画のスカイライン・NYの座標 */
+footer{position:relative;border-top:0;padding-top:26px;background:rgba(255,252,245,.5);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+border-radius:18px 18px 0 0;margin-top:40px}
+footer::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:18px 18px 0 0;
+background:repeating-conic-gradient(#1d2127 0 25%,#ffc20e 0 50%) 0 0/8px 8px}
+.ny-sky{display:block;height:44px;margin:0 auto 10px;opacity:.55;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20800%20220%22%20preserveAspectRatio%3D%22xMidYMax%20slice%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%239b3b2c%22%20stroke-width%3D%221.2%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M0%20212H800%22/%3E%3Cpath%20d%3D%22M52%20212v-28h28v28M58%20184l2-10h12l2%2010M62%20174l2-34%204-4%204%204%202%2034M66%20136v-6M70%20136l6-40M74%2092l4-6%202%206z%22/%3E%3Cpath%20d%3D%22M130%20212v-62h14v62M196%20212v-62h14v62M134%20170l3-8%203%208v20h-6zM202%20170l3-8%203%208v20h-6zM100%20198q30-6%2030-48M144%20150q26%2052%2052%200M210%20150q0%2042%2030%2048M96%20198h150%22/%3E%3Cpath%20d%3D%22M150%20160v38M160%20172v26M170%20176v22M180%20172v26M190%20160v38%22%20stroke-width%3D%22.6%22/%3E%3Cpath%20d%3D%22M300%20212v-70h8v-60h6v-14h6v-12h6v-14h12v14h6v12h6v14h6v60h8v70M326%2064v-26M332%2038V8%22/%3E%3Cpath%20d%3D%22M420%20212V96h22v116M420%2096a11%2011%200%200%201%2022%200M424%2086a7%207%200%200%201%2014%200M427%2078a4%204%200%200%201%208%200M431%2074V44%22/%3E%3Cpath%20d%3D%22M470%20212v-52h30v-20h20v72M540%20212v-90h26v90M590%20212v-60h24v60%22/%3E%3Cpath%20d%3D%22M660%20212l8-150h28l8%20150M668%2062l14%20150%2014-150M682%2062V20%22/%3E%3Cpath%20d%3D%22M730%20212v-70h20v-24h16v94M772%20212v-46h28%22/%3E%3C/g%3E%3C/svg%3E") center bottom/auto 100% no-repeat}
+.ny-geo{display:block;margin-top:6px;font:700 10px/1.4 Menlo,Consolas,monospace;letter-spacing:.14em;color:var(--brick)}
 """
 
 
@@ -4145,9 +4190,11 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
   {_keyed(cand_sec, "cand", "S&P候補")}
 
   <footer>
+    <span class="ny-sky" aria-hidden="true"></span>
     データ源：yfinance（約15分遅延・欠損があり得ます）／スコアはテクニカル＋ファンダの独自複合値<br>
     投資判断は自己責任でお願いします。本サイトは投資助言ではありません。<br>
     GLOBE ORACLE ・ 生成 {_esc(meta['asof_jst'])} JST
+    <span class="ny-geo">NEW YORK · 40.7128° N 74.0060° W</span>
   </footer>
 </div>
 <script>window.__SHOWN__={json.dumps(shown)};</script>
