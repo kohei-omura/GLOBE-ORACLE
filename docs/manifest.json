@@ -3,8 +3,8 @@
   "short_name": "GLOBE",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0a0f1e",
-  "theme_color": "#0a0f1e",
+  "background_color": "#040915",
+  "theme_color": "#040915",
   "icons": [
     {
       "src": "icon-192.png",
