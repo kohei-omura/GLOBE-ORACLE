@@ -2123,7 +2123,7 @@ def _ma_section(ma: dict | None, amap: dict, focus: dict[str, str]) -> str:
 
 
 # ヘッダーのイラスト（オリジナルのSVG。夜の摩天楼・黄金の雄牛・光るデータの軌跡・右肩上がりの矢印）
-HERO_SVG = r"""<svg class="hero-art" viewBox="0 0 400 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="夜のニューヨークの摩天楼を背景に、光るデータの軌跡をまとった黄金の雄牛が右肩上がりの矢印へ駆け上がるイラスト" preserveAspectRatio="xMidYMid slice">
+HERO_SVG = r"""<svg class="hero-art" viewBox="0 -30 400 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="夜のニューヨークの摩天楼を背景に、光るデータの軌跡をまとった黄金の雄牛が右肩上がりの矢印へ駆け上がるイラスト" preserveAspectRatio="xMidYMax slice">
   <defs>
     <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030713"/><stop offset=".55" stop-color="#0a1736"/><stop offset="1" stop-color="#0d2047"/></linearGradient>
     <radialGradient id="hGlow" cx=".72" cy=".55" r=".55"><stop offset="0" stop-color="#2ee59d" stop-opacity=".22"/><stop offset=".5" stop-color="#38d6ff" stop-opacity=".08"/><stop offset="1" stop-color="#38d6ff" stop-opacity="0"/></radialGradient>
@@ -2137,10 +2137,17 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 0 400 230" xmlns="http://www.w3.
     <filter id="hBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
     <filter id="hBull" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#f2cf6b" flood-opacity=".55"/></filter>
     <pattern id="hGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#38d6ff" stroke-opacity=".07" stroke-width=".6"/></pattern>
+    <linearGradient id="hHorn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35"/><stop offset=".6" stop-color="#fff1c2"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+    <linearGradient id="hShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="hBullClip"><use href="#hBullBody"/></clipPath>
+    <linearGradient id="hFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040915" stop-opacity="0"/><stop offset="1" stop-color="#040915"/></linearGradient>
+    <radialGradient id="hSpot" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#f2cf6b" stop-opacity=".16"/><stop offset="1" stop-color="#f2cf6b" stop-opacity="0"/></radialGradient>
   </defs>
-  <rect width="400" height="230" fill="url(#hSky)"/>
-  <rect width="400" height="230" fill="url(#hGrid)"/>
-  <rect width="400" height="230" fill="url(#hGlow)"/>
+  <rect y="-30" width="400" height="330" fill="url(#hSky)"/>
+  <rect y="-30" width="400" height="330" fill="url(#hGrid)"/>
+  <rect y="-30" width="400" height="330" fill="url(#hSpot)"/>
+  <g transform="translate(0 70)">
+  <rect y="-70" width="400" height="300" fill="url(#hGlow)"/>
   <g fill="#cfe6ff" opacity=".55"><circle cx="34" cy="22" r=".8"/><circle cx="92" cy="40" r=".6"/><circle cx="150" cy="14" r=".9"/><circle cx="214" cy="30" r=".6"/><circle cx="262" cy="12" r=".7"/><circle cx="330" cy="26" r=".8"/><circle cx="378" cy="48" r=".6"/><circle cx="60" cy="64" r=".5"/></g>
   <!-- 遠景の摩天楼 -->
   <path fill="url(#hFar)" d="M0 230V150h14v-18h10v18h8v-40h16v40h6v-62h4v-10h4v10h4v62h10v-30h18v30h8v-52h12l4-8 4 8h6v52h10v-24h16v24h6v-70h5v-12h3v-10h2v10h3v12h5v70h10v-34h20v34h8v-46h14v46h6v-26h16v26h8v-58h6v-14h8v14h6v58h10v-36h18v36h8v-28h14v28h10v80z"/>
@@ -2168,27 +2175,58 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 0 400 230" xmlns="http://www.w3.
   <g fill="#38d6ff"><circle class="h-blink" cx="232" cy="146" r="1.8"/><circle cx="330" cy="64" r="2"/></g>
   <!-- 右肩上がりの矢印 -->
   <g filter="url(#hBull)">
-    <path d="M150 196L214 160 246 172 330 92" fill="none" stroke="url(#hArrow)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M314 82L352 64 342 104Z" fill="#fff1c2"/>
+    <path class="h-arrow" d="M150 196L214 160 246 172 330 92" fill="none" stroke="url(#hArrow)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" pathLength="100"/>
+    <path class="h-arrowrun" d="M150 196L214 160 246 172 330 92" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="100"/>
+    <path class="h-head" d="M314 82L352 64 342 104Z" fill="#fff1c2"/>
   </g>
   <!-- 黄金の雄牛 -->
-  <g transform="translate(176 52) rotate(-14) scale(.78)" filter="url(#hBull)">
-    <!-- 奥の脚 -->
-    <path fill="url(#hGoldD)" d="M112 82l20 14 12 12-4 4-14-10-18-12zM60 80l-20 16-8 12 5 3 11-11 18-14z"/>
-    <!-- 胴体 -->
-    <path fill="url(#hGold)" d="M28 38C34 30 56 26 80 24 96 22 104 14 116 14 126 14 132 20 138 28L144 30C150 22 156 16 164 11 160 19 156 26 152 33 158 38 162 46 166 56 168 62 164 68 156 66L146 63C140 62 134 62 130 66 128 72 128 78 132 82L150 98 158 108 153 112 141 103 122 88C112 86 100 84 86 84 78 84 70 84 64 86L50 100 40 112 34 109 42 96 52 80C42 74 34 64 30 54L22 52C16 56 10 60 4 58 10 54 16 48 20 44 22 40 25 38 28 38Z"/>
-    <!-- 面（ローポリの光） -->
-    <g fill="#fff1c2" opacity=".35"><path d="M80 24C96 22 104 14 116 14L106 40 78 42Z"/><path d="M138 28L152 33 140 50 126 40Z"/></g>
-    <g fill="#6e4c18" opacity=".35"><path d="M64 86L86 84 96 70 70 66Z"/><path d="M30 54L50 58 52 80C42 74 34 64 30 54Z"/></g>
-    <path d="M78 42L106 40 126 40M96 70L106 40M126 40L130 66" stroke="#fff1c2" stroke-opacity=".35" stroke-width=".8" fill="none"/>
-    <!-- 目と鼻 -->
-    <circle cx="150" cy="46" r="2" fill="#2a1a05"/>
-    <circle cx="161" cy="60" r="1.4" fill="#2a1a05"/>
+  <g transform="translate(118 30) rotate(-13) scale(.95)" filter="url(#hBull)">
+<g class="h-bull">
+  <!-- 奥の脚 -->
+  <path class="h-leg h-legfb" fill="url(#hGoldD)" d="M64 88C70 98 78 108 82 118L78 128 86 130 90 118C90 106 84 94 78 84Z"/>
+  <path class="h-leg h-legff" fill="url(#hGoldD)" d="M120 94C118 104 114 114 110 122L114 130 121 128 124 118C126 110 130 102 132 96Z"/>
+  <!-- しっぽ（振り上げ） -->
+  <path class="h-tail" d="M30 48C22 40 18 30 16 18" fill="none" stroke="url(#hGold)" stroke-width="2.6" stroke-linecap="round"/>
+  <path class="h-tail" d="M17 21C12 15 12 8 16 4 17 11 21 14 21 20Z" fill="url(#hGold)"/>
+  <!-- 手前の脚（後ろ脚は蹴り出し、前脚は前へ伸ばす） -->
+  <path class="h-leg h-legnh" fill="url(#hGold)" d="M44 72C38 86 28 98 18 108L8 114 12 121 24 116C38 106 52 96 62 86Z"/>
+  <path class="h-leg h-legnf" fill="url(#hGold)" d="M130 90C142 98 154 106 164 110L178 112 178 120 164 120C150 116 138 108 124 100Z"/>
+  <!-- 胴体：重い前半身・締まった後半身・低く構えた頭 -->
+  <path id="hBullBody" fill="url(#hGold)" d="M30 46C44 40 58 40 72 40C88 34 100 22 116 18C130 15 146 22 156 34L166 44C176 54 184 64 192 74C196 80 194 86 188 88C182 90 174 88 168 86C160 84 154 86 150 92C146 98 142 104 134 106C122 102 104 98 86 96C72 96 60 92 50 86C40 80 32 70 28 60C26 54 27 49 30 46Z"/>
+  <!-- 光の面 -->
+  <g fill="#fff4cf" opacity=".45">
+    <path d="M88 36C100 26 108 20 118 18L112 44 92 48Z"/>
+    <path d="M134 18C144 20 152 26 156 34L140 44Z"/>
+    <path d="M168 48C176 56 184 64 190 74L176 72Z"/>
+  </g>
+  <g fill="#4e330b" opacity=".42">
+    <path d="M50 86C60 92 72 96 86 96L98 80 70 74Z"/>
+    <path d="M134 106C142 104 146 98 150 92L130 82 118 100Z"/>
+    <path d="M28 60C32 70 40 80 50 86L52 64Z"/>
+    <path d="M156 70L168 86C160 84 154 86 150 92Z"/>
+  </g>
+  <!-- 筋肉の稜線（肩・首・もも） -->
+  <g fill="none" stroke="#fff4cf" stroke-opacity=".5" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 48L112 44 140 44 156 70 130 82 98 80 92 48 52 64"/><path d="M112 44L130 82"/><path d="M140 44L166 46 176 72 156 70"/>
+  </g>
+  <!-- 角：長く前へ -->
+  <path fill="url(#hGoldD)" d="M150 32C154 20 164 10 180 6C172 12 164 22 160 36Z"/>
+  <path fill="url(#hHorn)" d="M160 40C168 26 184 16 206 14C196 20 184 30 174 46Z"/>
+  <!-- 目（鋭く）・鼻 -->
+  <path d="M168 55L179 57 172 61Z" fill="#160c02"/><circle cx="175" cy="57.6" r=".7" fill="#fff6d8"/>
+  <path d="M187 80c2 0 3 1 3 2" stroke="#160c02" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <!-- 背中の縁光（ネオン） -->
+  <path d="M72 40C88 34 100 22 116 18C130 15 146 22 156 34" fill="none" stroke="#9ff7d4" stroke-width="1" stroke-opacity=".8"/>
+  <!-- 金の光が走る -->
+  <g clip-path="url(#hBullClip)"><rect class="h-shine" x="-40" y="-10" width="30" height="140" fill="url(#hShine)" transform="skewX(-20)"/></g>
+</g>
   </g>
   <!-- 走りの残光 -->
   <g fill="none" stroke-linecap="round" opacity=".8">
     <path d="M170 132l-44 18" stroke="#38d6ff" stroke-width="1.4"/><path d="M176 144l-58 22" stroke="#2ee59d" stroke-width="1.2"/><path d="M186 120l-30 10" stroke="#9ff7d4" stroke-width="1"/>
   </g>
+  </g>
+  <rect y="220" width="400" height="80" fill="url(#hFade)"/>
 </svg>"""
 
 
@@ -2410,21 +2448,57 @@ color:#1a1405;background:linear-gradient(135deg,#f6dd8f,#c9a54d);border:none;fon
 .sz.warn{background:rgba(255,107,122,.08);border-color:rgba(255,107,122,.3);color:#ffb3bb}
 .sz.mute{background:none;border:none;padding:0 2px;font-size:11px;color:var(--mut);font-weight:600}
 @media (max-width:420px){.kpis{grid-template-columns:repeat(2,1fr)}}
-/* ── ヒーロー（摩天楼×黄金の雄牛×データの軌跡） ── */
-.hero{position:relative;margin:16px 0 6px;border-radius:22px;overflow:hidden;isolation:isolate;
-box-shadow:0 22px 50px rgba(0,0,0,.5),0 0 0 1px rgba(56,214,255,.16),0 0 44px rgba(56,214,255,.10)}
-.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-background:linear-gradient(180deg,transparent 55%,rgba(4,9,21,.75)),linear-gradient(115deg,rgba(255,255,255,.07),transparent 30%)}
-.hero-art{display:block;width:100%;height:auto;aspect-ratio:400/230}
-.hero-cap{position:absolute;left:0;right:0;bottom:10px;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;
-font-size:9.5px;font-weight:800;letter-spacing:.34em;color:var(--gold)}
-.hero-cap i{width:34px;height:1px;background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald))}
+/* ── ヒーロー（摩天楼×黄金の雄牛×データの軌跡）：画面の端まで、背景と一体 ── */
+html,body{overflow-x:clip}
+header{padding:0 0 8px}
+.hero{position:relative;width:100vw;margin:0 calc(50% - 50vw);height:clamp(340px,96vw,500px);overflow:hidden;isolation:isolate}
+.hero-art{position:absolute;inset:0;width:100%;height:100%}
+@media (min-width:700px){
+.hero{background:linear-gradient(180deg,#030713,#0a1736 62%,var(--bg))}
+.hero-art{left:50%;width:auto;aspect-ratio:400/330;transform:translateX(-50%);
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+background:linear-gradient(180deg,rgba(4,9,21,.55) 0,rgba(4,9,21,0) 26%,rgba(4,9,21,0) 72%,var(--bg) 100%),
+radial-gradient(120% 80% at 50% 45%,transparent 60%,rgba(4,9,21,.55) 100%)}
+.hero-top{position:absolute;left:0;right:0;top:0;z-index:2;text-align:center;padding-top:calc(env(safe-area-inset-top) + 22px)}
+.hero-top .brand{font-size:clamp(30px,9.4vw,46px)}
+.hero-cap{position:absolute;left:0;right:0;bottom:20px;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;
+font-size:9.5px;font-weight:800;letter-spacing:.38em;color:var(--gold)}
+.hero-cap i{width:40px;height:1px;background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald))}
 .hero-cap span:last-child{color:var(--neon)}
+.brand{background-size:220% 100%;animation:hfoil 7s ease-in-out infinite}
+@keyframes hfoil{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .h-flow{stroke-dasharray:14 9;animation:hflow 3.2s linear infinite}
 .h-flow2{animation-duration:4.4s}
 .h-blink{animation:hblink 2.4s ease-in-out infinite}
 @keyframes hflow{to{stroke-dashoffset:-92}}
 @keyframes hblink{50%{opacity:.25}}
+/* 雄牛：駆ける（体の上下・脚の振り・しっぽ・金の光が走る） */
+.h-bull,.h-leg,.h-tail,.h-head{transform-box:fill-box}
+.h-bull{transform-origin:50% 50%;animation:hcharge 1s ease-in-out infinite}
+@keyframes hcharge{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(2px,-4px) rotate(-1.6deg)}}
+.h-legnf{transform-origin:0 0;animation:hlegA 1s ease-in-out infinite}
+.h-legff{transform-origin:60% 0;animation:hlegB 1s ease-in-out infinite}
+.h-legnh{transform-origin:100% 0;animation:hlegB 1s ease-in-out infinite}
+.h-legfb{transform-origin:40% 0;animation:hlegA 1s ease-in-out infinite}
+@keyframes hlegA{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
+@keyframes hlegB{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-9deg)}}
+.h-tail{transform-origin:100% 100%;animation:htail 1s ease-in-out infinite}
+@keyframes htail{50%{transform:rotate(-12deg)}}
+.h-shine{animation:hshine 4.8s ease-in-out infinite}
+@keyframes hshine{0%{transform:skewX(-20deg) translateX(0)}55%,100%{transform:skewX(-20deg) translateX(270px)}}
+/* 矢印：描かれて伸び、光が駆け上がる */
+.h-arrow{stroke-dasharray:100;stroke-dashoffset:100;animation:hdraw 1.6s cubic-bezier(.6,0,.2,1) .2s forwards}
+@keyframes hdraw{to{stroke-dashoffset:0}}
+.h-arrowrun{stroke-dasharray:8 92;stroke-dashoffset:8;opacity:0;animation:hrun 2.6s linear 1.9s infinite}
+@keyframes hrun{0%{stroke-dashoffset:8;opacity:0}12%,85%{opacity:1}100%{stroke-dashoffset:-92;opacity:0}}
+.h-head{transform-origin:30% 70%;opacity:0;animation:hpop .5s cubic-bezier(.2,1.4,.4,1) 1.5s forwards,hpulse 2.6s ease-in-out 2.2s infinite}
+@keyframes hpop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.h-arrow{stroke-dashoffset:0!important}.h-head{opacity:1!important}.h-arrowrun{opacity:0!important}}
+/* 全画面（ノッチ・ステータスバーの下まで）でも目次や下端が隠れないように */
+.nav{padding-top:calc(10px + env(safe-area-inset-top))}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 /* 伝統（金）×テクノロジー（ネオン）の差し色 */
 .brand small::after{content:"";display:block;width:56px;height:2px;margin:8px auto 0;border-radius:2px;
 background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald));box-shadow:0 0 10px var(--neonglow)}
@@ -2437,7 +2511,6 @@ background:linear-gradient(180deg,var(--gold),var(--neon),var(--emerald))}
 #q:focus{border-color:rgba(56,214,255,.6);box-shadow:0 0 0 4px var(--neonglow)}
 .card:hover::before{background:linear-gradient(140deg,rgba(240,207,115,.5),rgba(56,214,255,.25) 45%,rgba(46,229,157,.35))}
 .bar-pos{background:linear-gradient(90deg,var(--neon),var(--emerald));box-shadow:0 0 10px rgba(46,229,157,.35)}
-@media (min-width:700px){.hero-art{aspect-ratio:auto;height:300px}}
 @media (min-width:700px){.wrap{max-width:720px}.price{font-size:23px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 """
@@ -3870,6 +3943,8 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 <meta name="theme-color" content="#040915">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>{CSS_STR}{XLINK_CSS}</style>
 </head>
 <body data-total="{len(analyses)}" data-usdjpy="{usdjpy}" data-open-ms="{meta['open_ms']}"
@@ -3877,8 +3952,9 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
  data-nopen="{_esc(meta['next_open_jst'])}" data-nclose="{_esc(meta['next_close_jst'])}">
 <div class="wrap">
   <header>
-    <div class="brand">GLOBE ORACLE<small>US STOCK ORACLE</small></div>
-    <div class="hero">{HERO_SVG}<div class="hero-cap"><span>TRADITION</span><i></i><span>TECHNOLOGY</span></div></div>
+    <div class="hero">{HERO_SVG}
+      <div class="hero-top"><div class="brand">GLOBE ORACLE<small>US STOCK ORACLE</small></div></div>
+      <div class="hero-cap"><span>TRADITION</span><i></i><span>TECHNOLOGY</span></div></div>
     <a class="xapp" href="https://kohei-omura.github.io/kabu-oracle/">🇯🇵 日本株は 株オラクル ›</a>
     <div class="meta">
       <span id="mkt" class="mkt closed">NY市場：—</span>
