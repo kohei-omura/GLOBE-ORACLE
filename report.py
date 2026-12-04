@@ -3158,6 +3158,105 @@ APP_JS = r"""
 
 
 # 日米連動パネル（株オラクル ⇄ GLOBE ORACLE 共通。両リポジトリに同じものを置く）
+THEME_CSS = r"""
+/* ══════════ NEW YORK MORNING ══════════
+   ヘッダー＝夜のNY（ネイビー×金×ネオン）→ 夜明けの帯（レンガ→朝日の琥珀）→ 本文＝朝のNY：
+   クリームの光・コンクリートのグレー・レンガの重厚感・イエローキャブの差し色。 */
+:root{
+--bg:#efeae1;--bg2:rgba(34,30,26,.045);--card:#fffdf8;--card2:#ffffff;
+--line:rgba(46,38,30,.10);--line2:rgba(46,38,30,.18);
+--fg:#1d2127;--mut:#676b73;--dim:#9b978f;
+--gold:#8f6400;--gold2:#a8740b;--goldglow:rgba(255,194,14,.22);
+--buy:#0b8a4e;--sell:#c4362b;--hold:#676b73;--up:#0b8a4e;--dn:#c4362b;
+--taxi:#ffc20e;--taxi2:#f3a900;--brick:#9b3b2c;--brick2:#6f2a20;--slate:#262a31;--cream:#fff7e6;
+--shadow:0 1px 2px rgba(46,34,20,.06),0 10px 28px rgba(46,34,20,.08)}
+/* 夜のヘッダーは元の配色のまま */
+header{position:relative;isolation:isolate;
+--bg:#040915;--bg2:rgba(255,255,255,.04);--card:rgba(20,30,58,.62);--card2:rgba(26,38,72,.72);
+--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--fg:#eef2ff;--mut:#8b9bc0;--dim:#5e6e93;
+--gold:#f0cf73;--gold2:#c9a54d;--goldglow:rgba(240,207,115,.18);--up:#2ee59d;--dn:#ff6b7a;--buy:#2ee59d;--sell:#ff6b7a;
+color:var(--fg);padding-bottom:26px}
+header::before{content:"";position:absolute;z-index:-1;top:0;bottom:-120px;left:calc(50% - 50vw);right:calc(50% - 50vw);
+background:linear-gradient(180deg,#040915 0,#040915 calc(100% - 210px),#151634 calc(100% - 160px),#4a2230 calc(100% - 118px),
+#9b3b2c calc(100% - 84px),#e08a3c calc(100% - 52px),#f7d79a calc(100% - 26px),var(--bg-page,#efeae1) 100%)}
+/* 本文の地：朝日の差すクリーム＋ごく薄いレンガ積み */
+body{background:
+ radial-gradient(1200px 520px at 50% 0,rgba(255,214,140,.35),transparent 70%),
+ linear-gradient(rgba(155,59,44,.05) 1px,transparent 1px) 0 0/100% 18px,
+ linear-gradient(90deg,rgba(155,59,44,.045) 1px,transparent 1px) 0 0/44px 36px,
+ linear-gradient(90deg,rgba(155,59,44,.045) 1px,transparent 1px) 22px 18px/44px 36px,
+ #efeae1;background-attachment:scroll;color:var(--fg)}
+/* 目次：コンクリート色のガラス＋キャブイエロー */
+.nav{background:rgba(32,35,41,.9);border-bottom:1px solid rgba(255,194,14,.35);box-shadow:0 6px 20px rgba(20,16,10,.18)}
+.nav a,.nav button{color:#f4efe6;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+.nav a .n{color:var(--taxi)}
+.nav a:hover,.nav a:focus-visible{border-color:var(--taxi);box-shadow:0 0 0 3px rgba(255,194,14,.25)}
+.nav button{color:#cfc8bb}
+/* セクション見出し：レンガの重み */
+.sec-h{background:linear-gradient(180deg,#fffdf8,#f7f1e6);border:1px solid var(--line);box-shadow:var(--shadow)}
+.sec-h:hover{background:#fffaf0}
+.sec-h::before{background:linear-gradient(180deg,var(--brick),var(--taxi))}
+h2.find span{color:var(--slate)}
+h2.find em{color:var(--brick)}
+.sec-h .cnt{color:var(--slate);background:var(--taxi)}
+.chev{background:var(--slate);color:var(--taxi)}
+.sec-h:focus-visible{outline-color:var(--taxi2)}
+/* カード：クリームの紙・細い真鍮の縁 */
+.card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+.card::before{background:linear-gradient(140deg,rgba(176,124,16,.45),rgba(176,124,16,0) 35%,rgba(155,59,44,0) 70%,rgba(155,59,44,.25))}
+.card:hover::before{background:linear-gradient(140deg,rgba(255,194,14,.9),rgba(255,194,14,0) 40%,rgba(155,59,44,0) 70%,rgba(155,59,44,.4))}
+.rank{color:var(--brick)}
+.price{color:var(--slate)}
+.seg{color:var(--brick);border-color:rgba(155,59,44,.3);background:rgba(155,59,44,.05)}
+.star{color:var(--taxi2)}
+.badge.buy{background:rgba(11,138,78,.12);box-shadow:inset 0 0 0 1px rgba(11,138,78,.35)}
+.badge.sell{background:rgba(196,54,43,.1);box-shadow:inset 0 0 0 1px rgba(196,54,43,.35)}
+.badge.hold{background:rgba(38,42,49,.07)}
+.bar{background:rgba(38,42,49,.08)}
+.bar-pos{background:linear-gradient(90deg,#f3a900,#0b8a4e);box-shadow:none}
+.bar-neg{background:linear-gradient(90deg,#c4362b,#e9785f)}
+.bar-g{background:linear-gradient(90deg,var(--taxi2),var(--taxi));box-shadow:none}
+.gscore{color:var(--brick)}
+.lv{background:#fff}.lv.rr{color:var(--slate);background:var(--taxi);border-color:var(--taxi)}
+.pl,.kpi,.cfoot,.fchip,.btchip,.ez,.lv{background:var(--bg2)}
+.ez{border-color:rgba(243,169,0,.35);background:rgba(255,194,14,.10)}
+.ez.hit{background:rgba(11,138,78,.10);border-color:rgba(11,138,78,.45)}
+.chip{color:#7d5a12;border-color:rgba(176,124,16,.3);background:rgba(255,194,14,.08)}
+.hold-sum{background:linear-gradient(135deg,#fff7e2,#fffdf8 60%);border:1px solid rgba(243,169,0,.35);box-shadow:var(--shadow)}
+.hold-risk{color:var(--mut)}
+.hdays{background:rgba(38,42,49,.05);border-color:rgba(38,42,49,.14)}
+.hdays.late{background:rgba(255,194,14,.12);border-color:rgba(243,169,0,.45)}.hdays.late .hdn{color:#7d5a12}
+.hdays.over,.earn.soon{background:rgba(224,138,60,.12);border-color:rgba(224,138,60,.45)}
+.hdays.over .hdn,.earn.soon{color:#8a4a10}
+.sz{background:rgba(38,42,49,.05);border-color:rgba(38,42,49,.14)}
+.sz.warn{background:rgba(196,54,43,.07);border-color:rgba(196,54,43,.3);color:var(--sell)}
+.sz b{color:var(--brick)}
+.ma,.coach{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.ma-h{color:var(--brick)}
+.ma-link,.xl-src a{color:var(--brick)}
+.ma-link{border-color:rgba(155,59,44,.3)}
+.ma-row.watched{background:rgba(11,138,78,.06)}
+.rules{background:#fff7e6;border-color:rgba(243,169,0,.4)}
+.rules b{color:var(--brick)}
+.cbtn{color:var(--slate);background:var(--taxi);box-shadow:0 4px 14px rgba(243,169,0,.35);border:1px solid #e9a800}
+.cbtn.ghost{background:transparent;color:var(--mut);border:1px solid var(--line2);box-shadow:none}
+.cset input,.cset select{background:#fff;border-color:var(--line2)}
+.cset input:focus,.cset select:focus,#q:focus{border-color:var(--taxi2);box-shadow:0 0 0 4px rgba(255,194,14,.25)}
+#q{background:#fffdf8;border-color:var(--line2);box-shadow:var(--shadow);backdrop-filter:none;-webkit-backdrop-filter:none}
+#hitcount{color:var(--brick)}
+.tks.open{color:#7d5a12;background:rgba(255,194,14,.14);border-color:rgba(243,169,0,.45)}
+.tac.nisa{color:var(--brick);border-color:rgba(155,59,44,.35)}
+.diag li.warn{background:rgba(196,54,43,.06)}.diag li.good{background:rgba(11,138,78,.06)}
+footer{color:var(--mut);border-top:2px solid var(--slate)}
+/* 日米連動・株×FX（共通モジュールの色を朝のNYに合わせる） */
+.xl-gauge span{background:rgba(38,42,49,.1)}
+.xl-st{background:rgba(38,42,49,.07)}
+.xl-mk.jp{color:#c4362b;background:rgba(196,54,43,.1)}.xl-mk.us{color:#1f4fa3;background:rgba(31,79,163,.1)}
+#xmarket .xm{--xl:var(--line);--xl2:var(--line2);--xc:var(--card)}
+header .xapp{color:var(--gold)}
+"""
+
+
 XLINK_CSS = r"""
 /* ── 日米連動パネル（両アプリ共通。各アプリの色変数をそのまま使う） ── */
 .xapp{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;
@@ -3444,28 +3543,47 @@ def _gen_icons() -> None:
     except Exception as e:
         print(f"[globe] Pillow無しでアイコン生成skip: {e}", file=sys.stderr)
         return
+    # 紋章：漆黒に近いチャコール地・真鍮の細い二重輪・面で光る黄金の雄牛の頭・キャブイエローの上昇シェブロン
+    def P(pts, u):
+        return [(x * u, y * u) for x, y in pts]
+
+    def mirror(pts):
+        return [(100 - x, y) for x, y in pts]
+    horn = [(38, 37), (28, 35), (19, 30), (13, 22), (12, 12), (17, 20), (23, 26), (31, 30), (40, 32)]
+    ear = [(34, 42), (23, 43), (17, 47), (26, 50), (35, 48)]
+    head = [(36, 33), (64, 33), (69, 43), (64, 57), (60, 71), (56, 79), (44, 79), (40, 71), (36, 57), (31, 43)]
+    facets = [  # (面, 明るさ) 左上から光が当たる
+        ([(36, 33), (64, 33), (50, 51)], (255, 236, 176)),
+        ([(36, 33), (50, 51), (36, 57), (31, 43)], (238, 196, 98)),
+        ([(64, 33), (69, 43), (64, 57), (50, 51)], (176, 126, 40)),
+        ([(50, 51), (36, 57), (40, 71), (50, 65)], (245, 214, 128)),
+        ([(50, 51), (64, 57), (60, 71), (50, 65)], (196, 146, 52)),
+        ([(40, 71), (50, 65), (60, 71), (56, 79), (44, 79)], (214, 166, 70)),
+    ]
     for size, path in [(192, "icon-192.png"), (512, "icon-512.png"), (180, "apple-touch-icon.png")]:
-        # ヒーローと同じ世界観：夜の摩天楼・ネオンとエメラルドの軌跡・右肩上がりの金の矢印
-        S = 4 * size                                          # 4倍で描いて縮小（なめらかな線）
-        img = Image.new("RGB", (S, S), (4, 9, 21))
-        d = ImageDraw.Draw(img)
-        for y in range(S):                                    # 上:深いネイビー → 下:少し明るいネイビー
-            t = y / S
-            d.line([(0, y), (S, y)], fill=(int(4 + 9 * t), int(9 + 23 * t), int(21 + 50 * t)))
+        S = 4 * size
         u = S / 100.0
-        bld = [(4, 70, 14), (16, 52, 12), (28, 62, 10), (38, 40, 12), (50, 58, 10), (60, 46, 14), (74, 64, 10), (84, 54, 14)]
-        for x, top, w in bld:                                 # 摩天楼
-            d.rectangle([x * u, top * u, (x + w) * u, S], fill=(14, 30, 70))
-        d.rectangle([43 * u, 32 * u, 45 * u, 40 * u], fill=(14, 30, 70))   # 尖塔
-        for x, y in [(19, 60), (23, 68), (41, 50), (63, 54), (67, 62), (88, 62)]:
-            d.rectangle([x * u, y * u, (x + 1.6) * u, (y + 1.6) * u], fill=(242, 207, 107))
-        trail = [(0, 90), (24, 84), (46, 74), (64, 58), (82, 38), (100, 24)]
-        d.line([(x * u, y * u) for x, y in trail], fill=(56, 214, 255), width=int(2.2 * u), joint="curve")
-        trail2 = [(0, 97), (30, 90), (54, 80), (72, 64), (90, 46), (100, 38)]
-        d.line([(x * u, y * u) for x, y in trail2], fill=(46, 229, 157), width=int(1.6 * u), joint="curve")
-        arrow = [(16, 80), (38, 62), (50, 70), (74, 40)]
-        d.line([(x * u, y * u) for x, y in arrow], fill=(242, 207, 107), width=int(7 * u), joint="curve")
-        d.polygon([(66 * u, 33 * u), (86 * u, 22 * u), (82 * u, 46 * u)], fill=(255, 241, 194))
+        img = Image.new("RGB", (S, S), (12, 12, 13))
+        d = ImageDraw.Draw(img)
+        for r in range(int(S * 0.75), 0, -max(1, S // 300)):          # 中央がわずかに温かいチャコール
+            t = r / (S * 0.75)
+            c = (int(40 - 26 * t), int(36 - 23 * t), int(32 - 19 * t))
+            d.ellipse([S / 2 - r, S * 0.46 - r, S / 2 + r, S * 0.46 + r], fill=c)
+        d.ellipse([7 * u, 7 * u, 93 * u, 93 * u], outline=(176, 132, 52), width=int(0.9 * u))
+        d.ellipse([9.5 * u, 9.5 * u, 90.5 * u, 90.5 * u], outline=(110, 82, 34), width=int(0.4 * u))
+        for pts, col in ((horn, (232, 190, 96)), (mirror(horn), (190, 142, 56))):
+            d.polygon(P(pts, u), fill=col)
+        d.polygon(P([(12, 12), (17, 20), (23, 26), (31, 30), (40, 32), (38, 34)], u), fill=(255, 240, 196))
+        d.polygon(P(ear, u), fill=(206, 160, 66))
+        d.polygon(P(mirror(ear), u), fill=(150, 106, 36))
+        d.polygon(P(head, u), fill=(214, 166, 70))
+        for pts, col in facets:
+            d.polygon(P(pts, u), fill=col)
+        for pts in ([(39, 46), (46, 48.5), (40, 50)], mirror([(39, 46), (46, 48.5), (40, 50)])):
+            d.polygon(P(pts, u), fill=(28, 18, 6))
+        for cx in (45.5, 54.5):
+            d.ellipse([(cx - 1.6) * u, 73.4 * u, (cx + 1.6) * u, 75.6 * u], fill=(60, 38, 12))
+        d.line(P([(40, 88), (50, 83), (60, 88)], u), fill=(255, 194, 14), width=int(2.2 * u), joint="curve")
         img = img.resize((size, size), Image.LANCZOS)
         img.save(DOCS / path)
     print("[globe] PWAアイコン生成完了", file=sys.stderr)
@@ -3477,7 +3595,7 @@ def _manifest() -> str:
         "short_name": "GLOBE",
         "start_url": "./index.html",
         "display": "standalone",
-        "background_color": "#040915",
+        "background_color": "#0c0c0d",
         "theme_color": "#040915",
         "icons": [
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
@@ -3988,7 +4106,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>{CSS_STR}{XLINK_CSS}</style>
+<style>{CSS_STR}{XLINK_CSS}{THEME_CSS}</style>
 </head>
 <body data-total="{len(analyses)}" data-usdjpy="{usdjpy}" data-open-ms="{meta['open_ms']}"
  data-close-ms="{meta['close_ms']}" data-mopen="{mkt_open}"
