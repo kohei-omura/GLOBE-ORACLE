@@ -586,8 +586,16 @@
     });
   }
 
+  /* ヒーローのアニメ（SVG）：動きを減らす設定では途中の1コマで止め、画面外では止めて電池を節約 */
+  function heroMotion() {
+    var hs = document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
+    try {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { hs.setCurrentTime(4); hs.pauseAnimations(); return; }
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hs.unpauseAnimations(); else hs.pauseAnimations(); }); }).observe(hs);
+    } catch (e) {}
+  }
   function init() {
-    renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
+    heroMotion(); renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
   }

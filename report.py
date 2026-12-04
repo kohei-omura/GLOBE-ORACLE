@@ -2122,111 +2122,174 @@ def _ma_section(ma: dict | None, amap: dict, focus: dict[str, str]) -> str:
             f'<em>13D・戦略的選択肢・買収合意</em></h2><div class="ma">{body}</div>{foot}</section>')
 
 
-# ヘッダーのイラスト（オリジナルのSVG。夜の摩天楼・黄金の雄牛・光るデータの軌跡・右肩上がりの矢印）
-HERO_SVG = r"""<svg class="hero-art" viewBox="0 -30 400 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="夜のニューヨークの摩天楼を背景に、光るデータの軌跡をまとった黄金の雄牛が右肩上がりの矢印へ駆け上がるイラスト" preserveAspectRatio="xMidYMax slice">
+# ヘッダーのイラスト（オリジナルのSVG）：自由の女神・ブルックリン橋・エンパイアステートビル・ワンWTC・
+# タイムズスクエアのネオンと電光掲示板の夜のNYを、黄金の雄牛がチャートに沿って矢印へ駆け上がる（SMILで動く）
+HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="自由の女神・ブルックリン橋・エンパイアステートビルとタイムズスクエアのネオンが輝く夜のニューヨークで、黄金の雄牛が光るデータのチャートに沿って右肩上がりの矢印へ駆け上がるイラスト" preserveAspectRatio="xMidYMax slice">
   <defs>
-    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#030713"/><stop offset=".55" stop-color="#0a1736"/><stop offset="1" stop-color="#0d2047"/></linearGradient>
-    <radialGradient id="hGlow" cx=".72" cy=".55" r=".55"><stop offset="0" stop-color="#2ee59d" stop-opacity=".22"/><stop offset=".5" stop-color="#38d6ff" stop-opacity=".08"/><stop offset="1" stop-color="#38d6ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02050f"/><stop offset=".5" stop-color="#081430"/><stop offset="1" stop-color="#0d2149"/></linearGradient>
+    <radialGradient id="hSpot" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#f2cf6b" stop-opacity=".14"/><stop offset="1" stop-color="#f2cf6b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hGlow" cx=".7" cy=".72" r=".5"><stop offset="0" stop-color="#ff3d9a" stop-opacity=".16"/><stop offset=".45" stop-color="#38d6ff" stop-opacity=".07"/><stop offset="1" stop-color="#38d6ff" stop-opacity="0"/></radialGradient>
+    <pattern id="hGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#38d6ff" stroke-opacity=".06" stroke-width=".5"/></pattern>
+    <linearGradient id="hFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14275a"/><stop offset="1" stop-color="#0b1838"/></linearGradient>
+    <linearGradient id="hTower" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b1532"/><stop offset=".7" stop-color="#16285a"/><stop offset="1" stop-color="#2a4180"/></linearGradient>
+    <linearGradient id="hGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0c1a3e"/><stop offset=".55" stop-color="#1b3a78"/><stop offset="1" stop-color="#38d6ff" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="hCrown" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c99a35"/><stop offset="1" stop-color="#fff1c2"/></linearGradient>
+    <linearGradient id="hStone" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a2140"/><stop offset=".6" stop-color="#2b3358"/><stop offset="1" stop-color="#3b4470"/></linearGradient>
+    <linearGradient id="hPatina" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d2f33"/><stop offset=".6" stop-color="#1d5a57"/><stop offset="1" stop-color="#4fb3a3"/></linearGradient>
+    <linearGradient id="hWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1a3c"/><stop offset="1" stop-color="#040915"/></linearGradient>
+    <linearGradient id="hLine" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35" stop-opacity=".25"/><stop offset=".45" stop-color="#f2cf6b"/><stop offset="1" stop-color="#fff6da"/></linearGradient>
+    <linearGradient id="hArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2cf6b" stop-opacity=".22"/><stop offset=".6" stop-color="#38d6ff" stop-opacity=".05"/><stop offset="1" stop-color="#38d6ff" stop-opacity="0"/></linearGradient>
     <linearGradient id="hGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".35" stop-color="#f2cf6b"/><stop offset=".7" stop-color="#c99a35"/><stop offset="1" stop-color="#8a6220"/></linearGradient>
     <linearGradient id="hGoldD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8ad4a"/><stop offset="1" stop-color="#6e4c18"/></linearGradient>
-    <linearGradient id="hTrailA" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#38d6ff" stop-opacity="0"/><stop offset=".45" stop-color="#38d6ff"/><stop offset="1" stop-color="#2ee59d"/></linearGradient>
-    <linearGradient id="hTrailB" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2ee59d" stop-opacity="0"/><stop offset=".5" stop-color="#2ee59d"/><stop offset="1" stop-color="#9ff7d4"/></linearGradient>
-    <linearGradient id="hArrow" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35" stop-opacity=".2"/><stop offset=".5" stop-color="#f2cf6b"/><stop offset="1" stop-color="#fff1c2"/></linearGradient>
-    <linearGradient id="hFar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16295a"/><stop offset="1" stop-color="#0c1a3d"/></linearGradient>
-    <linearGradient id="hNear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1633"/><stop offset="1" stop-color="#050b1c"/></linearGradient>
-    <filter id="hBlur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4"/></filter>
-    <filter id="hBull" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#f2cf6b" flood-opacity=".55"/></filter>
-    <pattern id="hGrid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#38d6ff" stroke-opacity=".07" stroke-width=".6"/></pattern>
-    <linearGradient id="hHorn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35"/><stop offset=".6" stop-color="#fff1c2"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+    <linearGradient id="hHorn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35"/><stop offset=".6" stop-color="#fff1c2"/><stop offset="1" stop-color="#fff"/></linearGradient>
     <linearGradient id="hShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <clipPath id="hBullClip"><use href="#hBullBody"/></clipPath>
     <linearGradient id="hFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040915" stop-opacity="0"/><stop offset="1" stop-color="#040915"/></linearGradient>
-    <radialGradient id="hSpot" cx=".5" cy="0" r=".7"><stop offset="0" stop-color="#f2cf6b" stop-opacity=".16"/><stop offset="1" stop-color="#f2cf6b" stop-opacity="0"/></radialGradient>
+    <filter id="hSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="hNeon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="hBullF" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.6" flood-color="#f2cf6b" flood-opacity=".6"/></filter>
+    <clipPath id="hBullClip"><use href="#hBullBody"/></clipPath>
+    <pattern id="hScan" width="2" height="1.2" patternUnits="userSpaceOnUse"><rect width="2" height=".5" fill="#000" opacity=".35"/></pattern>
+    <linearGradient id="hBB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <clipPath id="hTickClip"><rect x="268" y="161" width="40" height="5"/></clipPath>
+    <path id="hRun" d="M34 196.7 L38 195.7 L42 194.6 L46 193.6 L50 192.5 L54 191.3 L58 190.2 L62 189 L66 187.7 L70 186.5 L74 185.2 L78 184 L82 182.7 L86 181.4 L90 180 L94 178.7 L98 177.3 L102 175.9 L106 174.5 L110 173.1 L114 171.7 L118 170.2 L122 168.7 L126 167.3 L130 165.8 L134 164.3 L138 162.8 L142 161.3 L146 159.7 L150 158.2 L154 156.6 L158 155.1 L162 153.5 L166 151.9 L170 150.3 L174 148.7 L178 147.1 L182 145.4 L186 143.8 L190 142.1 L194 140.5 L198 138.8 L202 137.1 L206 135.5 L210 133.8 L214 132.1 L218 130.3 L222 128.6 L226 126.9 L230 125.2 L234 123.4 L238 121.7 L242 119.9 L246 118.1 L250 116.4 L254 114.6 L258 112.8 L262 111 L266 109.2 L270 107.4 L274 105.6 L278 103.7 L282 101.9 L286 100.1 L290 98.2 L294 96.4 L298 94.5 L302 92.7 L306 90.8 L310 88.9 L314 87 L318 85.1 L322 83.2 L326 81.3 L330 79.4 L334 77.5"/>
   </defs>
-  <rect y="-30" width="400" height="330" fill="url(#hSky)"/>
-  <rect y="-30" width="400" height="330" fill="url(#hGrid)"/>
-  <rect y="-30" width="400" height="330" fill="url(#hSpot)"/>
+  <rect y="-90" width="400" height="390" fill="url(#hSky)"/>
+  <rect y="-90" width="400" height="390" fill="url(#hGrid)"/>
+  <rect y="-90" width="400" height="390" fill="url(#hSpot)"/>
+  <g fill="#cfe6ff" opacity=".6"><circle cx="20" cy="-70" r=".6"/><circle cx="70" cy="-52" r=".8"/><circle cx="122" cy="-80" r=".5"/><circle cx="188" cy="-60" r=".7"/><circle cx="246" cy="-76" r=".5"/><circle cx="300" cy="-50" r=".8"/><circle cx="352" cy="-72" r=".6"/><circle cx="392" cy="-40" r=".5"/><circle cx="44" cy="-30" r=".5"/><circle cx="170" cy="-36" r=".5"/><circle cx="30" cy="-14" r=".7"/><circle cx="96" cy="4" r=".5"/><circle cx="150" cy="-20" r=".8"/><circle cx="214" cy="-6" r=".5"/><circle cx="268" cy="-22" r=".6"/><circle cx="330" cy="-8" r=".7"/><circle cx="380" cy="12" r=".5"/><circle cx="64" cy="30" r=".5"/><circle cx="360" cy="40" r=".5"/></g>
   <g transform="translate(0 70)">
-  <rect y="-70" width="400" height="300" fill="url(#hGlow)"/>
-  <g fill="#cfe6ff" opacity=".55"><circle cx="34" cy="22" r=".8"/><circle cx="92" cy="40" r=".6"/><circle cx="150" cy="14" r=".9"/><circle cx="214" cy="30" r=".6"/><circle cx="262" cy="12" r=".7"/><circle cx="330" cy="26" r=".8"/><circle cx="378" cy="48" r=".6"/><circle cx="60" cy="64" r=".5"/></g>
-  <!-- 遠景の摩天楼 -->
-  <path fill="url(#hFar)" d="M0 230V150h14v-18h10v18h8v-40h16v40h6v-62h4v-10h4v10h4v62h10v-30h18v30h8v-52h12l4-8 4 8h6v52h10v-24h16v24h6v-70h5v-12h3v-10h2v10h3v12h5v70h10v-34h20v34h8v-46h14v46h6v-26h16v26h8v-58h6v-14h8v14h6v58h10v-36h18v36h8v-28h14v28h10v80z"/>
-  <path fill="url(#hFar)" d="M330 230v-96h10v-14h12v14h8v-44h6v-10h6v10h6v44h22v96z"/>
-  <!-- 近景の摩天楼（窓明かり付き） -->
-  <path fill="url(#hNear)" d="M0 230v-44h22v-14h18v14h14v-34h20v34h12v-56h8v-8h10v8h8v56h10v-22h22v22h16v-40h18v40h10v-28h20v28h12v-50h6v-10h12v10h6v50h12v-20h24v20h10v-36h22v36h14v-24h16v54z"/>
-  <path fill="url(#hNear)" d="M342 230v-58h16v-18h14v18h28v58z"/>
-  <g fill="#f2cf6b" opacity=".5">
-    <rect x="58" y="160" width="2" height="2"/><rect x="64" y="168" width="2" height="2"/><rect x="58" y="176" width="2" height="2"/>
-    <rect x="94" y="140" width="2" height="2"/><rect x="100" y="152" width="2" height="2"/><rect x="94" y="164" width="2" height="2"/><rect x="100" y="180" width="2" height="2"/>
-    <rect x="162" y="172" width="2" height="2"/><rect x="168" y="184" width="2" height="2"/>
-    <rect x="262" y="158" width="2" height="2"/><rect x="268" y="170" width="2" height="2"/><rect x="262" y="186" width="2" height="2"/>
-    <rect x="320" y="180" width="2" height="2"/><rect x="328" y="192" width="2" height="2"/>
+  <rect y="-160" width="400" height="390" fill="url(#hGlow)"/>
+  <!-- 遠景のマンハッタン -->
+  <path fill="url(#hFar)" opacity=".85" d="M0 196V150h10v-14h8v14h6v-30h12v30h6V112h10v84zM120 196v-50h10v-20h8v20h6v-36h12v36h6v-26h10v76zM196 196v-56h8v-14h6v14h8v56zM258 196v-46h10v-24h8v24h8v-40h10v86zM300 196v-58h8v-30h10v30h6v58zM360 196v-62h12v-18h8v18h10v-26h10v88z"/>
+  <!-- クライスラー風のアールデコ尖塔 -->
+  <g>
+    <path fill="url(#hTower)" d="M284 196V96h12v100z"/>
+    <path fill="url(#hTower)" d="M284.5 96a5.5 5.5 0 0 1 11 0zM285.5 90a4.5 4.5 0 0 1 9 0zM286.6 84a3.4 3.4 0 0 1 6.8 0zM287.8 78a2.2 2.2 0 0 1 4.4 0z"/>
+    <path d="M284.5 96a5.5 5.5 0 0 1 11 0M285.5 90a4.5 4.5 0 0 1 9 0M286.6 84a3.4 3.4 0 0 1 6.8 0M287.8 78a2.2 2.2 0 0 1 4.4 0" fill="none" stroke="url(#hCrown)" stroke-width=".7"/>
+    <path d="M290 76V54" stroke="#fff1c2" stroke-width=".7"/>
   </g>
-  <g fill="#38d6ff" opacity=".45"><rect x="364" y="182" width="2" height="2"/><rect x="380" y="196" width="2" height="2"/><rect x="130" y="186" width="2" height="2"/><rect x="214" y="190" width="2" height="2"/><rect x="290" y="174" width="2" height="2"/><rect x="356" y="200" width="2" height="2"/></g>
-  <!-- データの軌跡（光） -->
-  <g fill="none" stroke-linecap="round">
-    <path d="M-10 214C70 206 110 178 160 168S240 140 270 112 330 64 392 30" stroke="url(#hTrailA)" stroke-width="5" opacity=".35" filter="url(#hBlur)"/>
-    <path class="h-flow" d="M-10 214C70 206 110 178 160 168S240 140 270 112 330 64 392 30" stroke="url(#hTrailA)" stroke-width="1.8"/>
-    <path d="M10 226C90 214 140 196 190 182S270 150 300 122 350 82 400 58" stroke="url(#hTrailB)" stroke-width="4" opacity=".3" filter="url(#hBlur)"/>
-    <path class="h-flow h-flow2" d="M10 226C90 214 140 196 190 182S270 150 300 122 350 82 400 58" stroke="url(#hTrailB)" stroke-width="1.4"/>
-    <path d="M40 200C110 196 150 172 200 156S262 128 288 100" stroke="#38d6ff" stroke-width=".8" stroke-dasharray="2 5" opacity=".7"/>
+  <!-- エンパイア・ステート・ビル（段々の頂部と光る尖塔） -->
+  <g>
+    <path fill="url(#hTower)" d="M218 196v-46h4v-66h3v-12h3v-10h3v-12h10v12h3v10h3v12h3v66h4v46z"/>
+    <path d="M227 90V150M231 76V150M236 64V150M241 76V150M245 90V150" stroke="#f2cf6b" stroke-opacity=".22" stroke-width=".5"/>
+    <path fill="url(#hCrown)" d="M232.5 50h7v12h-7z" opacity=".95"/>
+    <path d="M234 52v8M236 51v10M238 52v8" stroke="#8a6220" stroke-width=".4"/>
+    <path d="M235 50V36h2v14z" fill="#fff1c2"/>
+    <path d="M236 36V16" stroke="#fff6da" stroke-width=".6"/>
+    <circle cx="236" cy="44" r="7" fill="#f2cf6b" opacity=".35" filter="url(#hSoft)"><animate attributeName="opacity" values=".2;.45;.2" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="236" cy="16" r="1" fill="#ff5a7a"><animate attributeName="opacity" values="1;.1;1" dur="1.6s" repeatCount="indefinite"/></circle>
   </g>
-  <g fill="#9ff7d4"><circle cx="160" cy="168" r="2"/><circle cx="270" cy="112" r="2.2"/><circle cx="300" cy="122" r="1.8"/><circle cx="190" cy="182" r="1.6"/></g>
-  <g fill="#38d6ff"><circle class="h-blink" cx="232" cy="146" r="1.8"/><circle cx="330" cy="64" r="2"/></g>
-  <!-- 右肩上がりの矢印 -->
-  <g filter="url(#hBull)">
-    <path class="h-arrow" d="M150 196L214 160 246 172 330 92" fill="none" stroke="url(#hArrow)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" pathLength="100"/>
-    <path class="h-arrowrun" d="M150 196L214 160 246 172 330 92" fill="none" stroke="#fffbe8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="100"/>
-    <path class="h-head" d="M314 82L352 64 342 104Z" fill="#fff1c2"/>
+  <!-- ワン・ワールドトレードセンター（先細りのガラスの塔） -->
+  <g>
+    <path fill="url(#hGlass)" d="M332 196l4-130h16l4 130z"/>
+    <path d="M336 66L344 196 352 66M336 66L356 196M352 66L332 196" stroke="#9fe9ff" stroke-opacity=".28" stroke-width=".5" fill="none"/>
+    <path d="M343.4 66V34h1.2v32z" fill="#cfe6ff"/>
+    <circle cx="344" cy="34" r="1" fill="#fff"><animate attributeName="opacity" values="1;.2;1" dur="2.2s" repeatCount="indefinite"/></circle>
   </g>
-  <!-- 黄金の雄牛 -->
-  <g transform="translate(118 30) rotate(-13) scale(.95)" filter="url(#hBull)">
-<g class="h-bull">
-  <!-- 奥の脚 -->
-  <path class="h-leg h-legfb" fill="url(#hGoldD)" d="M64 88C70 98 78 108 82 118L78 128 86 130 90 118C90 106 84 94 78 84Z"/>
-  <path class="h-leg h-legff" fill="url(#hGoldD)" d="M120 94C118 104 114 114 110 122L114 130 121 128 124 118C126 110 130 102 132 96Z"/>
-  <!-- しっぽ（振り上げ） -->
-  <path class="h-tail" d="M30 48C22 40 18 30 16 18" fill="none" stroke="url(#hGold)" stroke-width="2.6" stroke-linecap="round"/>
-  <path class="h-tail" d="M17 21C12 15 12 8 16 4 17 11 21 14 21 20Z" fill="url(#hGold)"/>
-  <!-- 手前の脚（後ろ脚は蹴り出し、前脚は前へ伸ばす） -->
-  <path class="h-leg h-legnh" fill="url(#hGold)" d="M44 72C38 86 28 98 18 108L8 114 12 121 24 116C38 106 52 96 62 86Z"/>
-  <path class="h-leg h-legnf" fill="url(#hGold)" d="M130 90C142 98 154 106 164 110L178 112 178 120 164 120C150 116 138 108 124 100Z"/>
-  <!-- 胴体：重い前半身・締まった後半身・低く構えた頭 -->
-  <path id="hBullBody" fill="url(#hGold)" d="M30 46C44 40 58 40 72 40C88 34 100 22 116 18C130 15 146 22 156 34L166 44C176 54 184 64 192 74C196 80 194 86 188 88C182 90 174 88 168 86C160 84 154 86 150 92C146 98 142 104 134 106C122 102 104 98 86 96C72 96 60 92 50 86C40 80 32 70 28 60C26 54 27 49 30 46Z"/>
-  <!-- 光の面 -->
-  <g fill="#fff4cf" opacity=".45">
-    <path d="M88 36C100 26 108 20 118 18L112 44 92 48Z"/>
-    <path d="M134 18C144 20 152 26 156 34L140 44Z"/>
-    <path d="M168 48C176 56 184 64 190 74L176 72Z"/>
+  <!-- タイムズスクエア（ネオンのビルボードと電光掲示板） -->
+  <g>
+    <path fill="#0a1434" d="M252 196v-58h20v-8h16v66zM290 196v-44h22v44z"/>
+    <g filter="url(#hNeon)">
+      <rect x="255" y="142" width="14" height="10" rx="1" fill="#ff3d9a" opacity=".85"><animate attributeName="opacity" values=".85;.5;.9;.85" dur="3.4s" repeatCount="indefinite"/></rect>
+      <rect x="273" y="134" width="12" height="18" rx="1" fill="#38d6ff" opacity=".75"><animate attributeName="opacity" values=".75;.95;.6;.75" dur="2.6s" repeatCount="indefinite"/></rect>
+      <rect x="293" y="156" width="16" height="8" rx="1" fill="#ffb547" opacity=".8"><animate attributeName="fill" values="#ffb547;#ff6b3d;#ffb547" dur="5s" repeatCount="indefinite"/></rect>
+      <rect x="255" y="170" width="12" height="7" rx="1" fill="#2ee59d" opacity=".7"/>
+      <rect x="293" y="168" width="16" height="5" rx="1" fill="#a66bff" opacity=".7"><animate attributeName="opacity" values=".7;.35;.7" dur="1.8s" repeatCount="indefinite"/></rect>
+    </g>
+    <g fill="url(#hScan)"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/><rect x="255" y="170" width="12" height="7"/><rect x="293" y="168" width="16" height="5"/></g>
+    <g fill="url(#hBB)"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/></g>
+    <g fill="#ffd98a" opacity=".45"><rect x="256" y="182" width="1.4" height="1.4"/><rect x="261" y="188" width="1.4" height="1.4"/><rect x="276" y="178" width="1.4" height="1.4"/><rect x="282" y="186" width="1.4" height="1.4"/><rect x="296" y="180" width="1.4" height="1.4"/><rect x="304" y="188" width="1.4" height="1.4"/></g>
+    <rect x="268" y="160" width="40" height="7" fill="#03060f" stroke="#f2cf6b" stroke-opacity=".5" stroke-width=".4"/>
+    <g clip-path="url(#hTickClip)"><text y="165" font-size="4.2" font-family="Menlo,Consolas,monospace" font-weight="700" fill="#2ee59d" letter-spacing=".3">DOW ▲0.8%  S&amp;P ▲1.2%  NASDAQ ▲1.6%  DOW ▲0.8%  S&amp;P ▲1.2%<animate attributeName="x" values="308;196" dur="9s" repeatCount="indefinite"/></text></g>
   </g>
-  <g fill="#4e330b" opacity=".42">
-    <path d="M50 86C60 92 72 96 86 96L98 80 70 74Z"/>
-    <path d="M134 106C142 104 146 98 150 92L130 82 118 100Z"/>
-    <path d="M28 60C32 70 40 80 50 86L52 64Z"/>
-    <path d="M156 70L168 86C160 84 154 86 150 92Z"/>
+  <!-- 自由の女神（台座・掲げたトーチ） -->
+  <g>
+    <path fill="#0b1836" d="M8 196l6-6h40l6 6z"/>
+    <path fill="url(#hStone)" d="M24 190l2-22h16l2 22z"/>
+    <path fill="url(#hStone)" d="M27 168l1-6h12l1 6z"/>
+    <path fill="url(#hPatina)" d="M29 162l1-18-2-3-1-8 4-2 1-5 2.4-2.4h3.2l2 2.4 2.5-15 0.6-9h2l-0.4 9-2.2 16 0.6 18 0.6 17z"/>
+    <circle cx="35.8" cy="121.6" r="2.8" fill="url(#hPatina)"/>
+    <path d="M35.8 119l0-4.6M33.6 119.6l-2.2-3.6M38 119.6l2.2-3.6M32.6 121l-3.6-1.4M39 121l3.6-1.4" stroke="#4fb3a3" stroke-width=".7" stroke-linecap="round"/>
+    <path d="M42.6 91.4h3l-0.6 3h-1.8z" fill="#c99a35"/>
+    <ellipse cx="44.1" cy="88.4" rx="1.6" ry="2.8" fill="#fff1c2"><animate attributeName="ry" values="2.8;3.4;2.6;2.8" dur="1.3s" repeatCount="indefinite"/></ellipse>
+    <circle cx="44.1" cy="88" r="6" fill="#f2cf6b" opacity=".5" filter="url(#hSoft)"><animate attributeName="opacity" values=".35;.65;.35" dur="2.4s" repeatCount="indefinite"/></circle>
+    <path d="M43.6 92l-2 30" stroke="#9ff7d4" stroke-opacity=".5" stroke-width=".4"/>
   </g>
-  <!-- 筋肉の稜線（肩・首・もも） -->
-  <g fill="none" stroke="#fff4cf" stroke-opacity=".5" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M92 48L112 44 140 44 156 70 130 82 98 80 92 48 52 64"/><path d="M112 44L130 82"/><path d="M140 44L166 46 176 72 156 70"/>
+  <!-- 川面 -->
+  <rect y="194" width="400" height="40" fill="url(#hWater)"/>
+  <g stroke-linecap="round" opacity=".55">
+    <path d="M232 200h14M244 206h10M226 212h8" stroke="#f2cf6b" stroke-width=".6"><animate attributeName="opacity" values=".8;.3;.8" dur="3s" repeatCount="indefinite"/></path>
+    <path d="M262 202h10M276 208h8" stroke="#ff3d9a" stroke-width=".6"><animate attributeName="opacity" values=".3;.8;.3" dur="2.4s" repeatCount="indefinite"/></path>
+    <path d="M336 200h10M340 210h6" stroke="#38d6ff" stroke-width=".6"/>
+    <path d="M40 204h8M36 210h6" stroke="#f2cf6b" stroke-width=".5"/>
   </g>
-  <!-- 角：長く前へ -->
-  <path fill="url(#hGoldD)" d="M150 32C154 20 164 10 180 6C172 12 164 22 160 36Z"/>
-  <path fill="url(#hHorn)" d="M160 40C168 26 184 16 206 14C196 20 184 30 174 46Z"/>
-  <!-- 目（鋭く）・鼻 -->
-  <path d="M168 55L179 57 172 61Z" fill="#160c02"/><circle cx="175" cy="57.6" r=".7" fill="#fff6d8"/>
-  <path d="M187 80c2 0 3 1 3 2" stroke="#160c02" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-  <!-- 背中の縁光（ネオン） -->
-  <path d="M72 40C88 34 100 22 116 18C130 15 146 22 156 34" fill="none" stroke="#9ff7d4" stroke-width="1" stroke-opacity=".8"/>
-  <!-- 金の光が走る -->
-  <g clip-path="url(#hBullClip)"><rect class="h-shine" x="-40" y="-10" width="30" height="140" fill="url(#hShine)" transform="skewX(-20)"/></g>
-</g>
+  <!-- ブルックリン橋（ゴシックアーチの塔と網目のケーブル） -->
+  <g>
+    <g stroke="#f2cf6b" stroke-opacity=".38" stroke-width=".35" fill="none"><path d="M43.1 183.5V186M47.6 181.4V186M52.1 179.2V186M56.6 176.7V186M61.1 174.1V186M65.5 171.2V186M69.9 168.2V186M74.3 165V186M78.7 161.6V186M83.1 158V186M87.4 154.2V186M91.7 150.2V186M101.7 152.6V186M107.4 158.2V186M113.1 162.8V186M118.9 166.4V186M124.6 169V186M130.3 170.5V186M136 171V186M141.7 170.5V186M147.4 169V186M153.1 166.4V186M158.9 162.8V186M164.6 158.2V186M170.3 152.6V186M180.3 150.2V186M184.6 154.2V186M188.9 158V186M193.3 161.6V186M197.7 165V186M202.1 168.2V186M206.5 171.2V186M210.9 174.1V186M215.4 176.7V186M219.9 179.2V186M224.4 181.4V186M228.9 183.5V186"/><path d="M96 150L66 186M96 150L74 186M96 150L82 186M96 150L110 186M96 150L118 186M96 150L126 186M176 150L146 186M176 150L154 186M176 150L162 186M176 150L190 186M176 150L198 186M176 150L206 186"/></g>
+    <path d="M34 187Q66 176 96 146M96 146Q136 196 176 146M176 146Q206 176 238 187" fill="none" stroke="#f2cf6b" stroke-opacity=".85" stroke-width=".8"/>
+    <path fill="#0a1330" d="M24 186h222v3.4H24z"/>
+    <g fill="url(#hStone)">
+      <path d="M89 196v-50h3v-3h8v3h3v50z"/><path d="M169 196v-50h3v-3h8v3h3v50z"/>
+    </g>
+    <g fill="#050b1c">
+      <path d="M91.4 178v-18l2-4 2 4v18zM96.6 178v-18l2-4 2 4v18z"/><path d="M171.4 178v-18l2-4 2 4v18zM176.6 178v-18l2-4 2 4v18z"/>
+    </g>
+    <path d="M89 146h14M169 146h14" stroke="#f2cf6b" stroke-opacity=".6" stroke-width=".5"/>
+    <g fill="#ffd98a"><circle cx="40" cy="185" r=".6"/><circle cx="60" cy="185" r=".6"/><circle cx="120" cy="185" r=".6"/><circle cx="140" cy="185" r=".6"/><circle cx="200" cy="185" r=".6"/><circle cx="222" cy="185" r=".6"/></g>
   </g>
-  <!-- 走りの残光 -->
-  <g fill="none" stroke-linecap="round" opacity=".8">
-    <path d="M170 132l-44 18" stroke="#38d6ff" stroke-width="1.4"/><path d="M176 144l-58 22" stroke="#2ee59d" stroke-width="1.2"/><path d="M186 120l-30 10" stroke="#9ff7d4" stroke-width="1"/>
+  <!-- データ：チャート（金）・ネオンの細線と流れる光・計測目盛り -->
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54 L368 230 L12 230Z" fill="url(#hArea)"/>
+  <g font-family="Menlo,Consolas,monospace" font-size="4" fill="#9fe9ff" fill-opacity=".55" stroke="#9fe9ff" stroke-opacity=".35" stroke-width=".4"><path d="M378 58h6"/><text x="388" y="59.6">+4%</text><path d="M378 86h6"/><text x="388" y="87.6">+3%</text><path d="M378 114h6"/><text x="388" y="115.6">+2%</text><path d="M378 142h6"/><text x="388" y="143.6">+1%</text><path d="M378 170h6"/><text x="388" y="171.6">+0%</text></g>
+  <path d="M14 168C110 160 190 120 250 96S330 52 392 30" fill="none" stroke="#38d6ff" stroke-opacity=".45" stroke-width=".6"/>
+  <path d="M14 182C120 176 200 142 262 116S338 80 392 62" fill="none" stroke="#2ee59d" stroke-opacity=".4" stroke-width=".6"/>
+  <g fill="none" stroke-linecap="round" filter="url(#hNeon)">
+    <path d="M14 168C110 160 190 120 250 96S330 52 392 30" pathLength="100" stroke="#9fe9ff" stroke-width="1.4" stroke-dasharray="1.6 98.4"><animate attributeName="stroke-dashoffset" values="2;-98" dur="3.6s" repeatCount="indefinite"/></path>
+    <path d="M14 182C120 176 200 142 262 116S338 80 392 62" pathLength="100" stroke="#b8ffe2" stroke-width="1.2" stroke-dasharray="1.4 98.6"><animate attributeName="stroke-dashoffset" values="2;-98" dur="4.8s" begin="-1.6s" repeatCount="indefinite"/></path>
+  </g>
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="#f2cf6b" stroke-width="3.2" stroke-opacity=".28" filter="url(#hSoft)"/>
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="url(#hLine)" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" pathLength="100" fill="none" stroke="#fffbe8" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 98" filter="url(#hNeon)"><animate attributeName="stroke-dashoffset" values="2;-98" dur="6s" repeatCount="indefinite"/></path>
+  <g fill="#fff1c2">
+    <path d="M118 155l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M226 116l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M312 80l2.4 2.4-2.4 2.4-2.4-2.4z"/>
+  </g>
+  <g fill="none" stroke="#f2cf6b" stroke-width=".6">
+    <circle cx="226" cy="118.4" r="3"><animate attributeName="r" values="3;10" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.4s" repeatCount="indefinite"/></circle>
+    <circle cx="312" cy="82.4" r="3"><animate attributeName="r" values="3;10" dur="2.4s" begin="1.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.4s" begin="1.2s" repeatCount="indefinite"/></circle>
+  </g>
+  <!-- 矢印の先端 -->
+  <g transform="translate(368 54) rotate(-33)">
+    <circle r="5" fill="none" stroke="#fff1c2" stroke-width=".6"><animate attributeName="r" values="5;16" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2s" repeatCount="indefinite"/></circle>
+    <path d="M-4 -7L10 0-4 7-1 0z" fill="url(#hCrown)" stroke="#fffbe8" stroke-width=".5" filter="url(#hNeon)"/>
+  </g>
+  <g font-family="Menlo,Consolas,monospace" font-size="4.4" font-weight="700" letter-spacing=".4"><circle cx="300" cy="35" r="1.3" fill="#2ee59d"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle><text x="304" y="36.6" fill="#2ee59d">LIVE · BULL MARKET</text></g>
+  <!-- 黄金の雄牛：チャートに沿って駆け上がる -->
+  <g opacity="0">
+    <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#hRun"/></animateMotion>
+    <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="7s" repeatCount="indefinite"/>
+    <g transform="scale(.33) translate(-104 -128)" filter="url(#hBullF)">
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur=".5s" repeatCount="indefinite"/>
+        <path fill="url(#hGoldD)" d="M64 88C70 98 78 108 82 118L78 128 86 130 90 118C90 106 84 94 78 84Z"><animateTransform attributeName="transform" type="rotate" values="-16 72 86;18 72 86;-16 72 86" dur=".5s" repeatCount="indefinite"/></path>
+        <path fill="url(#hGoldD)" d="M120 94C118 104 114 114 110 122L114 130 121 128 124 118C126 110 130 102 132 96Z"><animateTransform attributeName="transform" type="rotate" values="20 126 94;-18 126 94;20 126 94" dur=".5s" repeatCount="indefinite"/></path>
+        <g><animateTransform attributeName="transform" type="rotate" values="0 31 49;-16 31 49;0 31 49" dur=".5s" repeatCount="indefinite"/>
+          <path d="M31 49C24 41 19 31 17 20" fill="none" stroke="url(#hGold)" stroke-width="3" stroke-linecap="round"/>
+          <path d="M17 22C12 16 12 9 16 4 17 11 21 14 21 21Z" fill="url(#hGold)"/></g>
+        <path fill="url(#hGold)" d="M44 72C38 86 28 98 18 108L8 114 12 121 24 116C38 106 52 96 62 86Z"><animateTransform attributeName="transform" type="rotate" values="18 54 78;-20 54 78;18 54 78" dur=".5s" repeatCount="indefinite"/></path>
+        <path fill="url(#hGold)" d="M130 90C142 98 154 106 164 110L178 112 178 120 164 120C150 116 138 108 124 100Z"><animateTransform attributeName="transform" type="rotate" values="-22 128 95;16 128 95;-22 128 95" dur=".5s" repeatCount="indefinite"/></path>
+        <path id="hBullBody" fill="url(#hGold)" d="M30 46C44 40 58 40 72 40C88 34 100 22 116 18C130 15 146 22 156 34L166 44C176 54 184 64 192 74C196 80 194 86 188 88C182 90 174 88 168 86C160 84 154 86 150 92C146 98 142 104 134 106C122 102 104 98 86 96C72 96 60 92 50 86C40 80 32 70 28 60C26 54 27 49 30 46Z"/>
+        <g fill="#fff4cf" opacity=".45"><path d="M88 36C100 26 108 20 118 18L112 44 92 48Z"/><path d="M134 18C144 20 152 26 156 34L140 44Z"/><path d="M168 48C176 56 184 64 190 74L176 72Z"/></g>
+        <g fill="#4e330b" opacity=".42"><path d="M50 86C60 92 72 96 86 96L98 80 70 74Z"/><path d="M134 106C142 104 146 98 150 92L130 82 118 100Z"/><path d="M28 60C32 70 40 80 50 86L52 64Z"/><path d="M156 70L168 86C160 84 154 86 150 92Z"/></g>
+        <g fill="none" stroke="#fff4cf" stroke-opacity=".5" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M92 48L112 44 140 44 156 70 130 82 98 80 92 48 52 64"/><path d="M112 44L130 82"/><path d="M140 44L166 46 176 72 156 70"/></g>
+        <path fill="url(#hGoldD)" d="M150 32C154 20 164 10 180 6C172 12 164 22 160 36Z"/>
+        <path fill="url(#hHorn)" d="M160 40C168 26 184 16 206 14C196 20 184 30 174 46Z"/>
+        <path d="M168 55L179 57 172 61Z" fill="#160c02"/><circle cx="175" cy="57.6" r=".9" fill="#fff6d8"/>
+        <path d="M72 40C88 34 100 22 116 18C130 15 146 22 156 34" fill="none" stroke="#9ff7d4" stroke-width="1.6" stroke-opacity=".8"/>
+        <g clip-path="url(#hBullClip)"><rect x="-40" y="-10" width="30" height="140" fill="url(#hShine)" transform="skewX(-20)"><animate attributeName="x" values="-40;240" dur="2.4s" repeatCount="indefinite"/></rect></g>
+      </g>
+    </g>
   </g>
   </g>
-  <rect y="220" width="400" height="80" fill="url(#hFade)"/>
+  <rect y="250" width="400" height="50" fill="url(#hFade)"/>
 </svg>"""
 
 
@@ -2451,51 +2514,23 @@ color:#1a1405;background:linear-gradient(135deg,#f6dd8f,#c9a54d);border:none;fon
 /* ── ヒーロー（摩天楼×黄金の雄牛×データの軌跡）：画面の端まで、背景と一体 ── */
 html,body{overflow-x:clip}
 header{padding:0 0 8px}
-.hero{position:relative;width:100vw;margin:0 calc(50% - 50vw);height:clamp(340px,96vw,500px);overflow:hidden;isolation:isolate}
+.hero{position:relative;width:100vw;margin:0 calc(50% - 50vw);aspect-ratio:400/390;overflow:hidden;isolation:isolate}
 .hero-art{position:absolute;inset:0;width:100%;height:100%}
 @media (min-width:700px){
-.hero{background:linear-gradient(180deg,#030713,#0a1736 62%,var(--bg))}
-.hero-art{left:50%;width:auto;aspect-ratio:400/330;transform:translateX(-50%);
--webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent)}}
+.hero{aspect-ratio:auto;height:560px;background:linear-gradient(180deg,#02050f,#0a1736 62%,var(--bg))}
+.hero-art{left:50%;width:auto;aspect-ratio:400/390;transform:translateX(-50%);
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
 background:linear-gradient(180deg,rgba(4,9,21,.55) 0,rgba(4,9,21,0) 26%,rgba(4,9,21,0) 72%,var(--bg) 100%),
 radial-gradient(120% 80% at 50% 45%,transparent 60%,rgba(4,9,21,.55) 100%)}
 .hero-top{position:absolute;left:0;right:0;top:0;z-index:2;text-align:center;padding-top:calc(env(safe-area-inset-top) + 22px)}
 .hero-top .brand{font-size:clamp(30px,9.4vw,46px)}
-.hero-cap{position:absolute;left:0;right:0;bottom:20px;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;
+.hero-cap{position:absolute;left:0;right:0;bottom:10px;z-index:2;display:flex;align-items:center;justify-content:center;gap:12px;
 font-size:9.5px;font-weight:800;letter-spacing:.38em;color:var(--gold)}
 .hero-cap i{width:40px;height:1px;background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald))}
 .hero-cap span:last-child{color:var(--neon)}
 .brand{background-size:220% 100%;animation:hfoil 7s ease-in-out infinite}
 @keyframes hfoil{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
-.h-flow{stroke-dasharray:14 9;animation:hflow 3.2s linear infinite}
-.h-flow2{animation-duration:4.4s}
-.h-blink{animation:hblink 2.4s ease-in-out infinite}
-@keyframes hflow{to{stroke-dashoffset:-92}}
-@keyframes hblink{50%{opacity:.25}}
-/* 雄牛：駆ける（体の上下・脚の振り・しっぽ・金の光が走る） */
-.h-bull,.h-leg,.h-tail,.h-head{transform-box:fill-box}
-.h-bull{transform-origin:50% 50%;animation:hcharge 1s ease-in-out infinite}
-@keyframes hcharge{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(2px,-4px) rotate(-1.6deg)}}
-.h-legnf{transform-origin:0 0;animation:hlegA 1s ease-in-out infinite}
-.h-legff{transform-origin:60% 0;animation:hlegB 1s ease-in-out infinite}
-.h-legnh{transform-origin:100% 0;animation:hlegB 1s ease-in-out infinite}
-.h-legfb{transform-origin:40% 0;animation:hlegA 1s ease-in-out infinite}
-@keyframes hlegA{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg)}}
-@keyframes hlegB{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-9deg)}}
-.h-tail{transform-origin:100% 100%;animation:htail 1s ease-in-out infinite}
-@keyframes htail{50%{transform:rotate(-12deg)}}
-.h-shine{animation:hshine 4.8s ease-in-out infinite}
-@keyframes hshine{0%{transform:skewX(-20deg) translateX(0)}55%,100%{transform:skewX(-20deg) translateX(270px)}}
-/* 矢印：描かれて伸び、光が駆け上がる */
-.h-arrow{stroke-dasharray:100;stroke-dashoffset:100;animation:hdraw 1.6s cubic-bezier(.6,0,.2,1) .2s forwards}
-@keyframes hdraw{to{stroke-dashoffset:0}}
-.h-arrowrun{stroke-dasharray:8 92;stroke-dashoffset:8;opacity:0;animation:hrun 2.6s linear 1.9s infinite}
-@keyframes hrun{0%{stroke-dashoffset:8;opacity:0}12%,85%{opacity:1}100%{stroke-dashoffset:-92;opacity:0}}
-.h-head{transform-origin:30% 70%;opacity:0;animation:hpop .5s cubic-bezier(.2,1.4,.4,1) 1.5s forwards,hpulse 2.6s ease-in-out 2.2s infinite}
-@keyframes hpop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-@keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
-@media (prefers-reduced-motion:reduce){.h-arrow{stroke-dashoffset:0!important}.h-head{opacity:1!important}.h-arrowrun{opacity:0!important}}
 /* 全画面（ノッチ・ステータスバーの下まで）でも目次や下端が隠れないように */
 .nav{padding-top:calc(10px + env(safe-area-inset-top))}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
@@ -3104,8 +3139,16 @@ APP_JS = r"""
     });
   }
 
+  /* ヒーローのアニメ（SVG）：動きを減らす設定では途中の1コマで止め、画面外では止めて電池を節約 */
+  function heroMotion() {
+    var hs = document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
+    try {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { hs.setCurrentTime(4); hs.pauseAnimations(); return; }
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hs.unpauseAnimations(); else hs.pauseAnimations(); }); }).observe(hs);
+    } catch (e) {}
+  }
   function init() {
-    renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
+    heroMotion(); renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
   }
