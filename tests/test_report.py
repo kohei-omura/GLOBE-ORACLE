@@ -38,6 +38,35 @@ class Session(unittest.TestCase):
         self.assertTrue(R._is_trading_day(date(2026, 12, 24)))
 
 
+class Freshness(unittest.TestCase):
+    def test_market_live(self):
+        for t, want in [(et(2026, 12, 15, 8, 0), False), (et(2026, 12, 15, 8, 45), True), (et(2026, 12, 15, 12), True),
+                        (et(2026, 12, 15, 16), False), (et(2026, 11, 27, 13, 30), False), (et(2026, 12, 25, 12), False)]:
+            with mock.patch.object(R, "_et_now", return_value=t):
+                self.assertEqual(R.market_live(), want, t)
+
+    def test_needs_report(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(R, "DOCS", Path(t)), \
+                mock.patch.object(R, "_et_now", return_value=et(2026, 12, 15, 21)):
+            self.assertTrue(R.needs_report())                                 # ファイルが無い
+            for ses, want in [("2026-12-15", False), ("2026-12-14", True), (None, True)]:
+                (Path(t) / "stocks.json").write_text(json.dumps({"session": ses}), encoding="utf-8")
+                self.assertEqual(R.needs_report(), want, ses)
+
+    def test_prices_not_overwritten_when_empty(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(R, "DOCS", Path(t)), \
+                mock.patch("yfinance.download", return_value=pd.DataFrame()):
+            (Path(t) / "stocks.json").write_text(json.dumps({"shown": ["X"]}), encoding="utf-8")
+            (Path(t) / "prices.json").write_text("keep", encoding="utf-8")
+            with self.assertRaises(R.PricesFailed):
+                R.write_prices()
+            self.assertEqual((Path(t) / "prices.json").read_text(encoding="utf-8"), "keep")
+
+
 class PartialBar(unittest.TestCase):
     """取引時間中に動いた回で、途中の日足を終値として扱わない（12/2・12/15 に実際に起きた）。"""
 
@@ -92,6 +121,19 @@ class Track(unittest.TestCase):
         d = R.track_update(p, fr, date(2026, 10, 30), {"entries": []})
         d = R.track_update(p, fr, date(2026, 11, 3), d)
         self.assertEqual(len(d["entries"]), 1)
+
+
+class Verdict(unittest.TestCase):
+    def v(self, rets, bm=0.0):
+        return R._track_verdict({"entries": [{"st": "win" if r > 0 else "loss", "ret": r, "bm": bm, "days": 3} for r in rets]})
+
+    def test_verdict(self):
+        self.assertEqual(self.v([0.05] * 29), "")                                 # 件数不足では何も言わない
+        self.assertIn("勝てています", self.v([0.05, 0.04] * 20))
+        self.assertIn("負けています", self.v([-0.05, 0.02] * 40))
+        self.assertIn("まだ言えません", self.v([0.06, -0.04] * 20))                # 0をまたぐ
+        self.assertIn("負けています", self.v([0.005, 0.006] * 20))                 # 手数料より小さい勝ち
+        self.assertEqual(R._track_verdict(None), "")
 
 
 class Holdings(unittest.TestCase):

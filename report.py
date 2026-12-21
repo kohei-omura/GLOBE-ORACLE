@@ -477,6 +477,15 @@ def market_window() -> dict:
     }
 
 
+def market_live(lead_min: int = 60) -> bool:
+    """市場が開いているか、lead_min 分以内に開くか（株価更新を続けるかの判断に使う）。"""
+    now = _et_now()
+    if not _is_trading_day(now.date()):
+        return False
+    o, c, _ = _session(now.date())
+    return o - timedelta(minutes=lead_min) <= now < c
+
+
 # ─────────────────────────────────────────────
 #  テクニカル指標（EMA/RSI/MACD/BB/ADX）
 # ─────────────────────────────────────────────
@@ -1575,6 +1584,9 @@ def analyze_all() -> tuple[list[Analysis], dict, list[dict], list[dict], dict, l
             one = _download_batch([hc], "1y")
             frames.update(one)
     print(f"[globe] 取得成功 {len(frames)} 銘柄", file=sys.stderr)
+    dses, want = _data_session(frames), _signal_session()
+    if dses and dses < want:
+        print(f"[globe] Yahoo の日足が {want} 分をまだ反映していません（{dses} の終値で判定）", file=sys.stderr)
 
     analyses: list[Analysis] = []
     for c in codes:
@@ -1697,6 +1709,7 @@ def analyze_all() -> tuple[list[Analysis], dict, list[dict], list[dict], dict, l
 
     analyses.sort(key=lambda x: x.sc, reverse=True)
     meta = market_window()
+    meta["session"] = dses.isoformat() if dses else None
     return analyses, meta, holdings, cands, cmeta, growth
 
 
@@ -2414,6 +2427,7 @@ color:var(--gold);font-size:11px;transition:transform .28s cubic-bezier(.2,.8,.2
 font-size:15px;outline:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s,box-shadow .2s}
 #q::placeholder{color:var(--dim)}
 #q:focus{border-color:rgba(240,207,115,.55);box-shadow:0 0 0 4px var(--goldglow)}
+#pxasof.stale{color:#ffd38a;font-weight:800}
 #hint{font-size:12px;color:var(--mut);margin:4px 4px 0}
 #hitcount{font-size:12px;color:var(--gold2);margin:8px 4px 0}
 /* ── カード ── */
@@ -2882,13 +2896,20 @@ APP_JS = r"""
         if (d.mkt) { MKT.open_ms = d.mkt.open_ms; MKT.close_ms = d.mkt.close_ms; MKT.market_open = d.mkt.market_open; MKT.next_open = d.mkt.next_open_jst || MKT.next_open; MKT.next_close = d.mkt.next_close_jst || MKT.next_close; }
         if (d.px) applyPrices(d.px);
         if (d.idx) applyIndices(d.idx);
-        var lab = document.getElementById('pxasof'); if (lab && d.asof) lab.textContent = '株価 ' + d.asof + ' 時点（約15分遅延）';
+        var lab = document.getElementById('pxasof'); if (lab && d.asof) priceAge(lab, d.asof);
         setMktStatus(); if (q && q.value.trim()) run(); renderWatch(); renderSizing(); renderHolds();   /* 為替更新後に円換算をやり直す */
       })
       .catch(function (e) { console.warn('[globe] prices取得失敗', e); });
   }
 
   /* ---- 市場時間ポーリング：埋め込み窓(JST epoch)を使用 ---- */
+  /* 株価の古さを正直に出す（以前は何時間前の株価でも「約15分遅延」と表示していた） */
+  function priceAge(lab, asof) {
+    var t = Date.parse(asof.replace(' ', 'T') + ':00+09:00'), now = Date.now(), min = Math.round((now - t) / 60000);
+    var open = MKT.open_ms && MKT.close_ms && now >= MKT.open_ms && now < MKT.close_ms, old = open && min > 45;
+    lab.className = old ? 'stale' : '';
+    lab.textContent = '株価 ' + asof + ' 時点' + (old ? ' ⚠ ' + (min < 90 ? min + '分' : Math.round(min / 60) + '時間') + '前の株価です' : open ? '（約15分遅延）' : '');
+  }
   function tick() {
     var open = setMktStatus();
     if (open) { refreshPrices(); setTimeout(tick, 5 * 60 * 1000); }
@@ -3203,9 +3224,9 @@ THEME_CSS = r"""
 :root{
 --bg:#efeae1;--bg2:rgba(34,30,26,.045);--card:#fffdf8;--card2:#ffffff;
 --line:rgba(46,38,30,.10);--line2:rgba(46,38,30,.18);
---fg:#1d2127;--mut:#676b73;--dim:#9b978f;
---gold:#8f6400;--gold2:#a8740b;--goldglow:rgba(255,194,14,.22);
---buy:#0b8a4e;--sell:#c4362b;--hold:#676b73;--up:#0b8a4e;--dn:#c4362b;
+--fg:#1d2127;--mut:#5f636b;--dim:#716c62;
+--gold:#855c00;--gold2:#8a6000;--goldglow:rgba(255,194,14,.22);
+--buy:#08763f;--sell:#b92f25;--hold:#5f636b;--up:#08763f;--dn:#b92f25;
 --taxi:#ffc20e;--taxi2:#f3a900;--brick:#9b3b2c;--brick2:#6f2a20;--slate:#262a31;--cream:#fff7e6;
 --shadow:0 1px 2px rgba(46,34,20,.06),0 10px 28px rgba(46,34,20,.08)}
 /* 夜のヘッダーは元の配色のまま */
@@ -3286,6 +3307,11 @@ h2.find em{color:var(--brick)}
 .tac.nisa{color:var(--brick);border-color:rgba(155,59,44,.35)}
 .diag li.warn{background:rgba(196,54,43,.06)}.diag li.good{background:rgba(11,138,78,.06)}
 footer{color:var(--mut);border-top:2px solid var(--slate)}
+.verdict{display:flex;flex-direction:column;gap:3px;padding:11px 14px 11px 16px;border-radius:14px;font-size:11.5px;line-height:1.6;color:var(--mut);
+background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);border-left:4px solid var(--taxi2);font-variant-numeric:tabular-nums}
+.verdict b{font-size:13.5px;color:var(--fg)}
+.verdict.dn{border-left-color:var(--dn)}.verdict.dn b{color:var(--dn)}
+.verdict.up{border-left-color:var(--up)}.verdict.up b{color:var(--up)}
 /* 日米連動・株×FX（共通モジュールの色を朝のNYに合わせる） */
 .xl-gauge span{background:rgba(38,42,49,.1)}
 .xl-st{background:rgba(38,42,49,.07)}
@@ -3982,6 +4008,26 @@ def _pct(v: float, d: int = 1) -> str:
     return f'{"+" if v >= 0 else ""}{v * 100:.{d}f}%'
 
 
+FEE_ROUND_TRIP = 0.0099     # 特定口座の往復手数料（JS の FEE_RT と同じ）
+VERDICT_MIN_N = 30          # これ未満の件数では良し悪しを言わない
+
+
+def _track_verdict(data: dict | None) -> str:
+    """買い候補の上に出す1行：この候補どおりに買った場合の実績。良し悪しは95%信頼区間で判断する。"""
+    st = track_stats(data or {})
+    if st["n"] < VERDICT_MIN_N:
+        return ""
+    net, lo, hi = (st[k] - FEE_ROUND_TRIP for k in ("avg", "avg_lo", "avg_hi"))
+    cls, msg = ("dn", "手数料を引くと負けています。実際のお金で買うのは慎重に") if hi < 0 else (
+        ("up", "手数料を引いても勝てています") if lo > 0 else ("", "手数料込みで勝てるとは、まだ言えません"))
+    ex = ""
+    if st.get("ex"):
+        m, a, b = st["ex"]
+        ex = f'／S&amp;P500との差 {_pct(m, 2)}' + ("（誤差の範囲）" if a <= 0 <= b else "")
+    return (f'<div class="verdict {cls}"><b>{msg}</b><span>この候補どおりに買った場合の実績：{st["n"]}件・勝率{st["wr"] * 100:.0f}%・'
+            f'1回平均 {_pct(net, 2)}（特定口座の手数料込み）{ex}</span></div>')
+
+
 def _track_section(data: dict | None, names: dict | None = None) -> str:
     if not data or not data.get("entries"):
         return ""
@@ -3995,7 +4041,8 @@ def _track_section(data: dict | None, names: dict | None = None) -> str:
         kp = (kpi("勝率", f'{st["wr"] * 100:.0f}%', f'95%: {lo * 100:.0f}〜{hi * 100:.0f}%')
               + kpi("平均損益", _pct(st["avg"], 2), f'95%: {_pct(st["avg_lo"], 2)}〜{_pct(st["avg_hi"], 2)}',
                     "up" if st["avg"] >= 0 else "dn")
-              + kpi("手数料込み", _pct(st["avg"] - 0.0099, 2), "特定・往復約1%", "up" if st["avg"] >= 0.0099 else "dn")
+              + kpi("手数料込み", _pct(st["avg"] - FEE_ROUND_TRIP, 2), "特定・往復約1%",
+                    "up" if st["avg"] >= FEE_ROUND_TRIP else "dn")
               + kpi("約定率", f'{st["fill"] * 100:.0f}%' if st["fill"] is not None else "—", f'{st["signals"]}件中'))
         if st.get("ex"):
             m, a, b = st["ex"]
@@ -4226,7 +4273,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
     <div id="results" class="cards"></div>
   </section>
 
-  {_keyed(_section("📈 買い候補ランキング TOP10", "条件：アナリスト予想プラス × 割安判定", buy_cards), "buy", "買い候補")}
+  {_keyed(_section("📈 買い候補ランキング TOP10", "条件：アナリスト予想プラス × 割安判定", _track_verdict(track) + buy_cards + _session_note(meta)), "buy", "買い候補")}
   {_keyed(_track_section(track, {a.code: a.name for a in analyses}), "track", "実績")}
   {_keyed(growth_sec, "growth", "大化け")}
   {_keyed(ma_sec, "ma", "M&A")}
@@ -4247,6 +4294,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
 </html>"""
 
     stocks = {
+        "session": meta.get("session"),     # 判定に使った終値の日（NY）。needs_report が見る
         "stocks": [_to_stock_json(a, i + 1) for i, a in enumerate(analyses)],
         "shown": shown,
         "usdjpy": usdjpy,
@@ -4254,6 +4302,26 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
         "mkt": meta,
     }
     return html, stocks
+
+
+def needs_report() -> bool:
+    """最新の取引日の終値で既に生成済みなら False（定期実行の予備の回が無駄に動かないように）。"""
+    try:
+        done = json.loads((DOCS / "stocks.json").read_text(encoding="utf-8")).get("session")
+        return not done or date.fromisoformat(done) < _signal_session()
+    except Exception:
+        return True
+
+
+def _session_note(meta: dict) -> str:
+    """買い候補が何日の終値で選ばれたか。Yahoo の反映待ちで1日古い時は警告する。"""
+    try:
+        d = date.fromisoformat(str(meta.get("session")))
+    except ValueError:
+        return ""
+    late = d < _signal_session()
+    return (f'<p class="cfoot">📌 {d.month}/{d.day}（NY）の終値で判定'
+            + ('<b style="color:var(--dn)">　⚠ 最新の取引日の終値がまだ届いておらず、1日古い判定です</b>' if late else "") + '</p>')
 
 
 def write_dashboard() -> Path:
@@ -4332,6 +4400,10 @@ def _write_holdings_json(holdings: list[dict], amap: dict, hlevels: dict | None)
         print(f"[globe] holdings.json 書き込み失敗: {e}", file=sys.stderr)
 
 
+class PricesFailed(RuntimeError):
+    """株価を1つも取れなかった（prices.json は書き換えない）。"""
+
+
 def write_prices() -> dict:
     """stocks.jsonのshown銘柄＋指数＋USDJPYの最新値を prices.json に書く。"""
     import yfinance as yf
@@ -4344,11 +4416,15 @@ def write_prices() -> dict:
         print(f"[globe] stocks.json読込失敗: {e}", file=sys.stderr)
 
     px: dict[str, float] = {}
-    if shown:
+    # 並列取得では yfinance 内部の「database is locked」で一部が抜けるため、抜けた分だけ直列で取り直す
+    for threads in (True, False):
+        want = [c for c in shown if c not in px]
+        if not want:
+            break
         try:
-            data = yf.download(shown, period="2d", interval="1d",
-                               auto_adjust=True, threads=True, group_by="ticker", progress=False)
-            for c in shown:
+            data = yf.download(want, period="2d", interval="1d",
+                               auto_adjust=True, threads=threads, group_by="ticker", progress=False)
+            for c in want:
                 try:
                     df = (data[c] if c in data.columns.get_level_values(0) else None) if isinstance(data.columns, pd.MultiIndex) else data
                     if df is None:
@@ -4370,6 +4446,9 @@ def write_prices() -> dict:
         if p is not None:
             idx[key] = {"price": p, "chg": chg if chg is not None else 0.0}
 
+    if shown and not px:
+        # 空で上書きすると画面の価格が古いまま「更新済み」に見える。書かずに失敗させる
+        raise PricesFailed(f"{len(shown)} 銘柄の株価を1つも取得できませんでした。prices.json は変更していません")
     out = {
         "px": px,
         "idx": idx,
