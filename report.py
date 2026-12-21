@@ -2128,9 +2128,9 @@ def _ma_section(ma: dict | None, amap: dict, focus: dict[str, str]) -> str:
             d = first_pre.get(r["ticker"])
             first_pre[r["ticker"]] = min(d, r["date"]) if d else r["date"]
 
-    def row(r: dict) -> str:
+    def row(r: dict, show_kind: bool = True) -> str:
         tk = r["ticker"]; a = amap.get(tk)
-        tags = f'<span class="chip ma-{r["kind"]}">{_esc(MA_LABEL.get(r["kind"], r["kind"]))}</span>'
+        tags = f'<span class="chip ma-{r["kind"]}">{_esc(MA_LABEL.get(r["kind"], r["kind"]))}</span>' if show_kind else ""
         if tk in focus:
             tags += f'<span class="chip ma-focus">{_esc(focus[tk])}</span>'
         if r["kind"] in ("deal", "tender") and first_pre.get(tk, "9") < r["date"]:
@@ -2154,8 +2154,9 @@ def _ma_section(ma: dict | None, amap: dict, focus: dict[str, str]) -> str:
               ("13D（5%超取得・経営関与の表明）", [r for r in recent if r["kind"] == "13d"]),
               ("戦略的選択肢の検討（売却を含む）", [r for r in recent if r["kind"] == "strategic"]),
               ("買収合意・公開買付け（発表済み）", [r for r in recent if r["kind"] in ("deal", "tender")])]
-    body = "".join(f'<h3 class="ma-h">{_esc(t)}</h3>' + "".join(row(r) for r in pick(rows))
-                   for t, rows in groups if rows)
+    body = "".join(f'<h3 class="ma-h">{_esc(t)}</h3>' + "".join(
+                        row(r, len({x["kind"] for x in rows}) > 1 or i == 0) for r in pick(rows))   # 見出しと同じ札は省く
+                   for i, (t, rows) in enumerate(groups) if rows)
     if not body:
         body = f'<p class="empty">直近{MA_LOOKBACK_DAYS}日に該当する開示はありません。</p>'
     warn = ""
@@ -3307,6 +3308,9 @@ h2.find em{color:var(--brick)}
 .tac.nisa{color:var(--brick);border-color:rgba(155,59,44,.35)}
 .diag li.warn{background:rgba(196,54,43,.06)}.diag li.good{background:rgba(11,138,78,.06)}
 footer{color:var(--mut);border-top:2px solid var(--slate)}
+.sz.mute{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.ez>.ezn{display:inline-block;white-space:nowrap}
+.ma-row .name{min-width:80px}
 .verdict{display:flex;flex-direction:column;gap:3px;padding:11px 14px 11px 16px;border-radius:14px;font-size:11.5px;line-height:1.6;color:var(--mut);
 background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);border-left:4px solid var(--taxi2);font-variant-numeric:tabular-nums}
 .verdict b{font-size:13.5px;color:var(--fg)}
