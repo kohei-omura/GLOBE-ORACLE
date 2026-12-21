@@ -1,17 +1,19 @@
 name: prices
 on:
   schedule:
-    - cron: '0,30 13-21 * * 1-5'   # 平日 13:00〜21:30 UTC の30分毎（EDT/EST両対応）
+    # 定期実行は大半が間引かれる（2026年11〜12月の実績は1日1〜2回）。そこで1回起動したら
+    # 引けまで15分ごとに更新し続ける。後から来た予定は待機し、前の回が終わったら引き継ぐ。
+    - cron: '7,22,37,52 13-21 * * 1-5'
   workflow_dispatch: {}
 permissions:
   contents: write
 concurrency:
   group: globe-prices
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -20,19 +22,27 @@ jobs:
           cache: 'pip'
       - name: Install deps
         run: pip install -r requirements.txt
-      - name: Update prices
-        run: python main.py prices
-      - name: Commit prices
+      - name: Update prices until the close
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/prices.json
-          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
-          git commit -m "chore: update prices $(date -u +%Y-%m-%dT%H:%MZ)"
-          # dashboard ワークフローと push が衝突しても取りこぼさないよう取り込んでから push
-          for i in 1 2 3 4 5; do
-            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            echo "push retry $i"; sleep $((i * 10))
+          publish() {
+            git add docs/prices.json
+            if git diff --cached --quiet; then echo "no changes"; return 0; fi
+            git commit -q -m "chore: update prices $(date -u +%Y-%m-%dT%H:%MZ)"
+            # dashboard ワークフローと push が衝突しても取りこぼさないよう取り込んでから push
+            for i in 1 2 3 4 5; do
+              if git pull -q --rebase -X theirs origin main && git push -q origin HEAD:main; then return 0; fi
+              git rebase --abort 2>/dev/null || true
+              echo "push retry $i"; sleep $((i * 10))
+            done
+            echo "::error::push failed after 5 retries"; return 1
+          }
+          fails=0
+          for n in $(seq 1 22); do                      # 最長 約5時間半（ジョブ上限6時間の手前）
+            if python main.py prices && publish; then fails=0; else fails=$((fails + 1)); fi
+            if [ "$fails" -ge 3 ]; then echo "::error::3回続けて更新に失敗しました"; exit 1; fi
+            python main.py open || break                # 閉まっていて1時間以内に開きもしないなら終わる
+            sleep 900
           done
-          echo "::error::push failed after 5 retries"; exit 1
+          [ "$fails" -eq 0 ]

@@ -1,7 +1,14 @@
 name: dashboard
 on:
   schedule:
-    - cron: '30 21 * * *'      # 毎日 21:30 UTC（米国引け後）
+    # GitHub の定期実行は数時間遅れたり抜けたりするため、引け後に3回分の予定を置く。
+    # 最新の取引日の終値で生成済みなら2回目以降は何もしない（--if-stale）。
+    - cron: '37 21 * * 1-5'    # 引け後
+    - cron: '23 1 * * 2-6'     # 予備（Yahoo の終値反映が遅い夜もここで拾う）
+    - cron: '53 5 * * 2-6'     # 予備
+  push:                        # 保有銘柄を書き換えたら、すぐ画面に反映する
+    branches: [main]
+    paths: [holdings.txt]
   workflow_dispatch: {}
 permissions:
   contents: write
@@ -21,7 +28,7 @@ jobs:
       - name: Install deps
         run: pip install -r requirements.txt
       - name: Build dashboard
-        run: python main.py report
+        run: python main.py report ${{ github.event_name == 'schedule' && '--if-stale' || '' }}
         env:
           # SEC EDGAR へのアクセス元表示（任意。未設定ならリポジトリURLを名乗る）
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
