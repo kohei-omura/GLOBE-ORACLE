@@ -150,5 +150,25 @@ class Holdings(unittest.TestCase):
         self.assertEqual(len(h), 3)
 
 
+class Page(unittest.TestCase):
+    def test_build_dashboard(self):
+        """画面を丸ごと生成できる。外部由来の文字はエスケープされる。"""
+        a = R.Analysis("GPN", "<b>Evil</b>", "Financials", 97.0)
+        a.sc, a.g, a.tgt, a.stp, a.rr = 60, "BUY", 105.9, 90.4, 1.3
+        a.fund = {"target_pct": 12, "target_mean": 110, "fair": 120, "valuation": "割安", "fair_gap": 20}
+        a.bt = {"win_rate": 45, "loss_rate": 38, "n": 250, "avg_days": 7.8, "avg_days_loss": 5.1}
+        with mock.patch.object(R, "_et_now", return_value=et(2026, 12, 15, 21)):
+            meta = R.market_window()
+            meta["session"] = "2026-12-14"
+            tr = {"since": "2026-07-10", "entries": [dict(c="X", n="X", sd="2026-12-01", st="loss", ret=-0.03, bm=0.0, days=3)] * 40}
+            html, st = R.build_dashboard([a], meta, 155.0, [{"code": "GPN", "avg": 95.0, "qty": 3.0}], [], {}, [], {}, {"records": []}, tr)
+        self.assertNotIn("<b>Evil</b>", html)
+        self.assertIn("負けています", html)
+        self.assertIn("1日古い判定", html)
+        self.assertEqual(st["session"], "2026-12-14")
+        for key in ("hold", "buy", "track", "coach"):
+            self.assertIn(f'data-key="{key}"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
