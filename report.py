@@ -407,6 +407,42 @@ def _session(d: date):
     return o, c, half
 
 
+CLOSE_SETTLE_MIN = 20   # 引け後、日足の終値が固まるまで待つ分
+
+
+def _data_session(frames: dict) -> date | None:
+    """取得できた日足の「最後の終値の日」（銘柄の多数決）。Yahoo の反映が遅い夜は時計上の取引日より古い。"""
+    days: dict = {}
+    for df in frames.values():
+        c = df["Close"].dropna()
+        if len(c):
+            d = c.index[-1].date()
+            days[d] = days.get(d, 0) + 1
+    return max(days, key=days.get) if days else None
+
+
+def _signal_session(now_et: datetime | None = None) -> date:
+    """終値が確定している最新の取引日（NY）。取引時間中や引け直後は前営業日、早引けの日は13時基準。"""
+    et = now_et or _et_now()
+    d = et.date()
+    if _is_trading_day(d) and et >= _session(d)[1] + timedelta(minutes=CLOSE_SETTLE_MIN):
+        return d
+    d -= timedelta(days=1)
+    while not _is_trading_day(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def _complete_bars(df: pd.DataFrame, now_et: datetime | None = None) -> pd.DataFrame:
+    """確定した日足だけを残す。
+
+    GitHub の定期実行は数時間遅れることがあり、取引時間中に動いた回（2026-12-02・12-15）で
+    途中の日足を終値として採点・実績判定に使ってしまっていた。
+    """
+    last = _signal_session(now_et)
+    return df[[ix.date() <= last for ix in df.index]]
+
+
 def market_window() -> dict:
     """現在のETを基準に「アクティブな窓（開場前/開場中）」または閉場後は
     「次営業日の窓」を返す。market_openは now が窓内かで判定。半日は13:00 ET終了。"""
@@ -818,7 +854,9 @@ def _download_batch(tickers: list[str], period: str = "1y",
                         need = {"Open", "High", "Low", "Close"}
                         if not need.issubset(set(df.columns)):
                             continue
-                        out[t] = df.dropna(how="all")
+                        df = _complete_bars(df.dropna(how="all"))
+                        if not df.empty:
+                            out[t] = df
                     except Exception:
                         continue
                 break
@@ -2627,7 +2665,7 @@ APP_JS = r"""
     var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
     var cls = 'hdays', note = '';
     if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
-    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより利確／損切まで持つ方が平均+0.3%良好。' + HORIZON + '営業日で見直し'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。ここで売るか持つかは、検証でははっきりした差が出ていません。損切ラインは守り、' + HORIZON + '営業日で見直し'; }
     var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
     return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
   }
@@ -3747,8 +3785,8 @@ def _hold_days_html(since: str | None, inferred: bool, xd, xl, today: date | Non
                 '勢いが残っているか見直しを')
     elif xd and td > float(xd):
         cls += " late"
-        note = ('利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより'
-                f'利確／損切まで持つ方が平均+0.3%良好。{TRACK_HORIZON}営業日で見直し')
+        note = ('利確の想定を超えました。ここで売るか持つかは、検証でははっきりした差が出ていません。'
+                f'損切ラインは守り、{TRACK_HORIZON}営業日で見直し')
     src = f'<span class="ezn">（{sd.month}/{sd.day} の登録日から。holdings.txt に買った日を書くと正確）</span>' if inferred else ""
     return (f'<div class="{cls}" data-since="{sd.isoformat()}" data-inf="{1 if inferred else ""}" '
             f'data-xd="{xd or ""}" data-xl="{xl or ""}" data-asof="{today.isoformat()}" data-td="{td}">'
@@ -3773,16 +3811,18 @@ def _buy_rank(analyses: list[Analysis]) -> list[Analysis]:
             and a.fund["target_pct"] > 0 and a.fund.get("valuation") == "割安"][:10]
 
 
-def _signal_session(now_et: datetime | None = None) -> date:
-    """この生成が使った終値の日（NY）。引け後なら当日、それ以外は直前の営業日。"""
-    et = now_et or _et_now()
-    d = et.date()
-    if _is_trading_day(d) and et.time() >= dtime(16, 0):
-        return d
-    d -= timedelta(days=1)
-    while not _is_trading_day(d):
-        d -= timedelta(days=1)
-    return d
+def _corp_action_ratio(df: pd.DataFrame, sd: date, p: float) -> float:
+    """記録した株価 p と、今の日足での当時の終値との比（株式分割・会社分割で基準が変わった時だけ 1 以外）。
+
+    Yahoo は分割後に過去の値をさかのぼって書き換えるため、保存した利確/損切とそのまま比べられない
+    （例：2026年の CTVA は約0.15倍）。通常の値動きを誤認しないよう、直前5営業日のどの終値とも
+    20%以上ずれている時だけ補正する。
+    """
+    c = df["Close"][[ix.date() <= sd for ix in df.index]].dropna().tail(5)
+    if c.empty or p <= 0:
+        return 1.0
+    r = [float(v) / p for v in c]
+    return r[-1] if min(abs(x - 1) for x in r) > 0.20 else 1.0
 
 
 def _track_eval(e: dict, df: pd.DataFrame | None) -> dict:
@@ -3796,11 +3836,12 @@ def _track_eval(e: dict, df: pd.DataFrame | None) -> dict:
     if bars.empty:
         e["st"] = "pending"
         return e
-    t, s, lim = float(e["t"]), float(e["s"]), float(e["lim"])
+    k = _corp_action_ratio(df, sd, float(e["p"]))
+    t, s, lim = float(e["t"]) * k, float(e["s"]) * k, float(e["lim"]) * k
     b0 = bars.iloc[0]
     e["ed"] = bars.index[0].date().isoformat()
-    if float(b0["Low"]) > lim or float(b0["Open"]) >= t:
-        e["st"] = "nofill"                    # 翌営業日に指値まで下がらなかった／利確ラインより上で寄った
+    if float(b0["Low"]) > lim or not (s < float(b0["Open"]) < t):
+        e["st"] = "nofill"   # 翌営業日に指値まで下がらなかった／寄り付きで既に利確・損切ラインの外（買わずに見送る）
         return e
     ep = min(float(b0["Open"]), lim)
     e["ep"] = round(ep, 4)
@@ -3968,7 +4009,9 @@ def _track_section(data: dict | None, names: dict | None = None) -> str:
     if st.get("ts") and st["ts"][1] >= 10:
         (m, a, b), n = st["ts"]
         ts = (f'<p class="cnote">⏳ 利確の想定日数で売っていた場合との差（{n}件）：'
-              f'<b>{_pct(m, 2)}</b>（95%: {_pct(a, 2)}〜{_pct(b, 2)}）。マイナスなら「持ち続けた方が良かった」。</p>')
+              f'<b>{_pct(m, 2)}</b>（95%: {_pct(a, 2)}〜{_pct(b, 2)}）。'
+              + ("0をまたぐので、差があるとはまだ言えません。" if a <= 0 <= b else
+                 "想定日数で売る方が良い結果です。" if a > 0 else "持ち続けた方が良い結果です。") + '</p>')
     lab = {"win": ("利確", "up"), "loss": ("損切", "dn"), "time": ("時間切れ", "hold"), "open": ("保有中", "open"),
            "pending": ("約定待ち", "hold"), "nofill": ("不約定", "hold")}
     rows = []
@@ -3985,7 +4028,7 @@ def _track_section(data: dict | None, names: dict | None = None) -> str:
                     f'<span class="tks {cls}">{name}</span><span class="trd">{days}</span>{rv}</div>')
     foot = ('<p class="cfoot">※買い候補を「翌営業日に、表示した株価（🎯ゾーン上限）以下の指値で買い、'
             f'利確／損切に先に届いた方で売る（{TRACK_HORIZON}営業日で時間切れ）」とした場合の実績です。'
-            '同じ日に両方に届いた日は損切として数えています。同じ銘柄が続けて選ばれた日は、決着するまで1件として数えます。'
+            '同じ日に両方に届いた日は損切、寄り付きで既に利確・損切ラインの外なら見送り（不約定）として数えています。同じ銘柄が続けて選ばれた日は、決着するまで1件として数えます。'
             '手数料・税は含みません（特定口座なら往復約1%を引いてください）。件数が少ないうちは信頼区間が広く、良し悪しはまだ言えません。</p>')
     return (f'<section class="sec"><h2 class="find"><span>📈 ランキングの実績</span><em>TRACK RECORD</em></h2>'
             f'<div class="coach track"><div class="kpis">{kp}</div><p class="cnote">{summ}</p>{ts}'
