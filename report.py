@@ -2016,11 +2016,15 @@ def _sec_search(q: str, forms: str, start: str, end: str, pages: int = 2) -> lis
     import time as _t
     out: list[dict] = []
     for page in range(pages):
-        r = requests.get("https://efts.sec.gov/LATEST/search-index",
-                         params={"q": q, "forms": forms, "dateRange": "custom",
-                                 "startdt": start, "enddt": end, "from": page * 100},
-                         headers={"User-Agent": SEC_USER_AGENT, "Accept": "application/json"},
-                         timeout=30)
+        for wait in (2, 6, 15, None):    # SEC 側の一時的な 5xx は時々起きるので、間を空けて取り直す
+            r = requests.get("https://efts.sec.gov/LATEST/search-index",
+                             params={"q": q, "forms": forms, "dateRange": "custom",
+                                     "startdt": start, "enddt": end, "from": page * 100},
+                             headers={"User-Agent": SEC_USER_AGENT, "Accept": "application/json"},
+                             timeout=30)
+            if r.status_code < 500 or wait is None:
+                break
+            _t.sleep(wait)
         if r.status_code != 200:     # 理由を残す（SEC は User-Agent 不備を 403 で返す）
             raise RuntimeError(f"HTTP {r.status_code}: {' '.join(r.text.split())[:160]}")
         hits = ((r.json() or {}).get("hits") or {}).get("hits") or []
