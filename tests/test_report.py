@@ -150,6 +150,21 @@ class Holdings(unittest.TestCase):
         self.assertEqual(len(h), 3)
 
 
+class Sec(unittest.TestCase):
+    def run_codes(self, codes):
+        rs = [mock.Mock(status_code=c, text="x", json=lambda: {"hits": {"hits": [1]}}) for c in codes]
+        with mock.patch.object(R.requests, "get", side_effect=rs) as g, mock.patch("time.sleep"):
+            try:
+                return R._sec_search("q", "8-K", "a", "b"), g.call_count
+            except RuntimeError as e:
+                return str(e)[:8], g.call_count
+
+    def test_retry(self):
+        self.assertEqual(self.run_codes([500, 503, 200]), ([1], 3))      # 一時的な障害は取り直す
+        self.assertEqual(self.run_codes([500] * 4), ("HTTP 500", 4))     # 続くなら諦めて理由を残す
+        self.assertEqual(self.run_codes([403]), ("HTTP 403", 1))         # 設定の誤りは繰り返さない
+
+
 class Page(unittest.TestCase):
     def test_build_dashboard(self):
         """画面を丸ごと生成できる。外部由来の文字はエスケープされる。"""
