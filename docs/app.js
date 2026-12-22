@@ -260,8 +260,29 @@
     });
     if (STOCKS) { for (var i = 0; i < STOCKS.length; i++) { if (map[STOCKS[i].c] != null) STOCKS[i].p = Number(map[STOCKS[i].c]); } }
   }
+  /* 絵の中の電光掲示板に本物の指数を流す（以前は「S&P ▲1.2%」という固定の飾り文字だった） */
+  function heroTicker(idx) {
+    var t = document.getElementById('hTicker'); if (!t) return;
+    var items = [['DOW', 'DOW'], ['SP500', 'S&P'], ['NASDAQ', 'NASDAQ']].filter(function (x) { return idx[x[0]] && isFinite(idx[x[0]].chg); });
+    if (!items.length) return;
+    t.textContent = ''; var NS = 'http://www.w3.org/2000/svg', chars = 0;
+    for (var rep = 0; rep < 2; rep++) items.forEach(function (x) {
+      var c = Number(idx[x[0]].chg), s = document.createElementNS(NS, 'tspan');
+      s.textContent = x[1] + ' ' + (c >= 0 ? '▲' : '▼') + Math.abs(c).toFixed(2) + '%   ';
+      s.setAttribute('fill', c >= 0 ? '#2ee59d' : '#ff6b7a'); t.appendChild(s); if (!rep) chars += s.textContent.length;
+    });
+    var w = 0; try { w = t.getComputedTextLength() / 2; } catch (e) {} if (!(w > 0)) w = chars * 2.83;
+    var a = document.createElementNS(NS, 'animate');   /* ちょうど1周ぶん動かして継ぎ目なく繰り返す */
+    a.setAttribute('attributeName', 'x'); a.setAttribute('values', '270;' + (270 - w).toFixed(1));
+    a.setAttribute('dur', '11s'); a.setAttribute('repeatCount', 'indefinite'); t.appendChild(a);
+  }
+  function heroLive(open) {
+    var t = document.getElementById('hLive'), d = document.getElementById('hDot'); if (!t || !d) return;
+    var c = open ? '#2ee59d' : '#8b9bc0'; t.textContent = open ? 'NY OPEN · LIVE' : 'NY CLOSED'; t.setAttribute('fill', c); d.setAttribute('fill', c);
+  }
   function applyIndices(idx) {
     if (!idx) return;
+    heroTicker(idx);
     document.querySelectorAll('[data-idx]').forEach(function (el) {
       var k = el.getAttribute('data-idx'), d = idx[k]; if (!d) return;
       var v = el.querySelector('.v'), c = el.querySelector('.c');
@@ -281,17 +302,19 @@
       : MKT.market_open;
     if (open) { el.className = 'mkt open'; el.textContent = 'NY市場：開場中🟢'; }
     else { el.className = 'mkt closed'; el.textContent = 'NY市場：閉場⚫（次回 JST ' + MKT.next_open + '〜' + MKT.next_close + '）'; }
+    heroLive(open);
     return open;
   }
   function refreshPrices() {
+    var saved = false;   /* 通信できず、前回保存した株価を表示しているか（sw.js が印を付ける） */
     return fetch('prices.json?t=' + Date.now())
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { saved = r.headers.get('x-globe-cache') === '1'; return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d) return;
         if (d.mkt) { MKT.open_ms = d.mkt.open_ms; MKT.close_ms = d.mkt.close_ms; MKT.market_open = d.mkt.market_open; MKT.next_open = d.mkt.next_open_jst || MKT.next_open; MKT.next_close = d.mkt.next_close_jst || MKT.next_close; }
         if (d.px) applyPrices(d.px);
         if (d.idx) applyIndices(d.idx);
-        var lab = document.getElementById('pxasof'); if (lab && d.asof) priceAge(lab, d.asof);
+        var lab = document.getElementById('pxasof'); if (lab && d.asof) { priceAge(lab, d.asof); if (saved) { lab.className = 'stale'; lab.textContent = '📴 通信できません：' + d.asof + ' の株価です'; } }
         setMktStatus(); if (q && q.value.trim()) run(); renderWatch(); renderSizing(); renderHolds();   /* 為替更新後に円換算をやり直す */
       })
       .catch(function (e) { console.warn('[globe] prices取得失敗', e); });
@@ -595,13 +618,14 @@
 
   /* ヒーローのアニメ（SVG）：動きを減らす設定では途中の1コマで止め、画面外では止めて電池を節約 */
   function heroMotion() {
-    var hs = document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
+    var hs = document.querySelector('.hero-front') || document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
     try {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { hs.setCurrentTime(4); hs.pauseAnimations(); return; }
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hs.unpauseAnimations(); else hs.pauseAnimations(); }); }).observe(hs);
     } catch (e) {}
   }
   function init() {
+    if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('[globe] sw登録失敗', e); });
     heroMotion(); renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */

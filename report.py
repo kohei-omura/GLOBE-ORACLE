@@ -44,6 +44,7 @@ warnings.filterwarnings("ignore", message=r".*inplace keyword.*")
 JST = timezone(timedelta(hours=9))
 ET = ZoneInfo("America/New_York") if ZoneInfo else timezone(timedelta(hours=-5))
 DOCS = Path("docs")
+SW_JS = Path(__file__).resolve().parent / "sw.js"
 XMARKET_JS = Path(__file__).resolve().parent / "xmarket.js"   # 株×FX連動（4アプリ共通ファイル）
 DOCS.mkdir(exist_ok=True)
 
@@ -2200,9 +2201,15 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
     <linearGradient id="hHorn" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#c99a35"/><stop offset=".6" stop-color="#fff1c2"/><stop offset="1" stop-color="#fff"/></linearGradient>
     <linearGradient id="hShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <linearGradient id="hFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040915" stop-opacity="0"/><stop offset="1" stop-color="#040915"/></linearGradient>
-    <filter id="hSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter>
-    <filter id="hNeon" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-    <filter id="hBullF" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.6" flood-color="#f2cf6b" flood-opacity=".6"/></filter>
+    <radialGradient id="hGG"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset=".35" stop-color="#f2cf6b" stop-opacity=".38"/><stop offset="1" stop-color="#f2cf6b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hMoonG"><stop offset="0" stop-color="#dfe9ff" stop-opacity=".5"/><stop offset=".4" stop-color="#9db8f0" stop-opacity=".14"/><stop offset="1" stop-color="#9db8f0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hMoon" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#fffdf3"/><stop offset=".6" stop-color="#e9e2cd"/><stop offset="1" stop-color="#a9a48f"/></radialGradient>
+    <linearGradient id="hHaze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a6fc0" stop-opacity="0"/><stop offset="1" stop-color="#6f8fdc" stop-opacity=".34"/></linearGradient>
+    <linearGradient id="hBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".34"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient>
+    <linearGradient id="hRef" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="hRefM"><rect y="194" width="400" height="34" fill="url(#hRef)"/></mask>
+    <pattern id="hWin" width="11" height="13" patternUnits="userSpaceOnUse"><g fill="#ffd98a"><rect x="1" y="1.2" width="1.1" height="1.5" opacity=".9"/><rect x="4.4" y="1.2" width="1.1" height="1.5" opacity=".35"/><rect x="7.8" y="4.5" width="1.1" height="1.5" opacity=".75"/><rect x="1" y="7.8" width="1.1" height="1.5" opacity=".25"/><rect x="4.4" y="7.8" width="1.1" height="1.5" opacity=".8"/><rect x="7.8" y="11" width="1.1" height="1.5" opacity=".45"/></g><rect x="4.4" y="4.5" width="1.1" height="1.5" fill="#bfe3ff" opacity=".55"/><rect x="1" y="11" width="1.1" height="1.5" fill="#bfe3ff" opacity=".3"/></pattern>
+    <pattern id="hWinF" width="7" height="8" patternUnits="userSpaceOnUse"><g fill="#ffd98a"><rect x="1" y="1" width=".7" height="1" opacity=".55"/><rect x="4.5" y="3.6" width=".7" height="1" opacity=".4"/><rect x="2.6" y="6.2" width=".7" height="1" opacity=".3"/></g></pattern>
     <clipPath id="hBullClip"><use href="#hBullBody"/></clipPath>
     <pattern id="hScan" width="2" height="1.2" patternUnits="userSpaceOnUse"><rect width="2" height=".5" fill="#000" opacity=".35"/></pattern>
     <linearGradient id="hBB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
@@ -2213,50 +2220,59 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
   <rect y="-90" width="400" height="390" fill="url(#hGrid)"/>
   <rect y="-90" width="400" height="390" fill="url(#hSpot)"/>
   <g fill="#cfe6ff" opacity=".6"><circle cx="20" cy="-70" r=".6"/><circle cx="70" cy="-52" r=".8"/><circle cx="122" cy="-80" r=".5"/><circle cx="188" cy="-60" r=".7"/><circle cx="246" cy="-76" r=".5"/><circle cx="300" cy="-50" r=".8"/><circle cx="352" cy="-72" r=".6"/><circle cx="392" cy="-40" r=".5"/><circle cx="44" cy="-30" r=".5"/><circle cx="170" cy="-36" r=".5"/><circle cx="30" cy="-14" r=".7"/><circle cx="96" cy="4" r=".5"/><circle cx="150" cy="-20" r=".8"/><circle cx="214" cy="-6" r=".5"/><circle cx="268" cy="-22" r=".6"/><circle cx="330" cy="-8" r=".7"/><circle cx="380" cy="12" r=".5"/><circle cx="64" cy="30" r=".5"/><circle cx="360" cy="40" r=".5"/></g>
+  <circle cx="62" cy="64" r="34" fill="url(#hMoonG)"/><circle cx="62" cy="64" r="9.5" fill="url(#hMoon)"/>
+  <g fill="#b9b39c" opacity=".45"><circle cx="58.6" cy="61" r="1.9"/><circle cx="65" cy="66.6" r="2.4"/><circle cx="64.6" cy="59.4" r="1.1"/><circle cx="58.8" cy="68" r="1.2"/></g>
+  <g fill="#fff"><path d="M330 -12l.6 3.4 3.4.6-3.4.6-.6 3.4-.6-3.4-3.4-.6 3.4-.6z"><animate attributeName="opacity" values="1;.25;1" dur="3.7s" repeatCount="indefinite"/></path><path d="M150 -24l.5 2.8 2.8.5-2.8.5-.5 2.8-.5-2.8-2.8-.5 2.8-.5z"><animate attributeName="opacity" values=".3;1;.3" dur="4.6s" repeatCount="indefinite"/></path></g>
   <g transform="translate(0 70)">
   <rect y="-160" width="400" height="390" fill="url(#hGlow)"/>
   <!-- 遠景のマンハッタン -->
+  <path fill="#12245055" d="M0 196V128h16v-12h10v12h12v-22h14v22h10V98h12v98zM88 196v-74h12v-16h14v16h10v-28h12v28h14v-14h12v88zM176 196v-80h12v-14h12v14h12v80zM250 196v-86h10v-16h8v16h14v86zM306 196v-94h10v-10h10v104zM350 196V92h14v-14h10v14h26v104z"/>
   <path fill="url(#hFar)" opacity=".85" d="M0 196V150h10v-14h8v14h6v-30h12v30h6V112h10v84zM120 196v-50h10v-20h8v20h6v-36h12v36h6v-26h10v76zM196 196v-56h8v-14h6v14h8v56zM258 196v-46h10v-24h8v24h8v-40h10v86zM300 196v-58h8v-30h10v30h6v58zM360 196v-62h12v-18h8v18h10v-26h10v88z"/>
+  <path fill="url(#hWinF)" d="M0 196V150h10v-14h8v14h6v-30h12v30h6V112h10v84zM120 196v-50h10v-20h8v20h6v-36h12v36h6v-26h10v76zM196 196v-56h8v-14h6v14h8v56zM258 196v-46h10v-24h8v24h8v-40h10v86zM300 196v-58h8v-30h10v30h6v58zM360 196v-62h12v-18h8v18h10v-26h10v88z"/>
+  <rect y="96" width="400" height="100" fill="url(#hHaze)"/>
+  <path fill="url(#hBeam)" d="M235 40L206 -78h20zM237 40L262 -78h16z"/>
   <!-- クライスラー風のアールデコ尖塔 -->
   <g>
     <path fill="url(#hTower)" d="M284 196V96h12v100z"/>
     <path fill="url(#hTower)" d="M284.5 96a5.5 5.5 0 0 1 11 0zM285.5 90a4.5 4.5 0 0 1 9 0zM286.6 84a3.4 3.4 0 0 1 6.8 0zM287.8 78a2.2 2.2 0 0 1 4.4 0z"/>
     <path d="M284.5 96a5.5 5.5 0 0 1 11 0M285.5 90a4.5 4.5 0 0 1 9 0M286.6 84a3.4 3.4 0 0 1 6.8 0M287.8 78a2.2 2.2 0 0 1 4.4 0" fill="none" stroke="url(#hCrown)" stroke-width=".7"/>
+    <path fill="url(#hWin)" d="M285 99h10v97h-10z"/>
     <path d="M290 76V54" stroke="#fff1c2" stroke-width=".7"/>
   </g>
   <!-- エンパイア・ステート・ビル（段々の頂部と光る尖塔） -->
   <g>
     <path fill="url(#hTower)" d="M218 196v-46h4v-66h3v-12h3v-10h3v-12h10v12h3v10h3v12h3v66h4v46z"/>
+    <path fill="url(#hWin)" d="M219 152h34v44h-34zM223 86h26v64h-26zM226 73h20v11h-20z"/>
+    <path fill="#fff" opacity=".07" d="M218 196v-46h4v-66h3v-12h3v-10h3v134z"/>
     <path d="M227 90V150M231 76V150M236 64V150M241 76V150M245 90V150" stroke="#f2cf6b" stroke-opacity=".22" stroke-width=".5"/>
     <path fill="url(#hCrown)" d="M232.5 50h7v12h-7z" opacity=".95"/>
     <path d="M234 52v8M236 51v10M238 52v8" stroke="#8a6220" stroke-width=".4"/>
     <path d="M235 50V36h2v14z" fill="#fff1c2"/>
     <path d="M236 36V16" stroke="#fff6da" stroke-width=".6"/>
-    <circle cx="236" cy="44" r="7" fill="#f2cf6b" opacity=".35" filter="url(#hSoft)"><animate attributeName="opacity" values=".2;.45;.2" dur="4s" repeatCount="indefinite"/></circle>
+    <circle cx="236" cy="46" r="16" fill="url(#hGG)" opacity=".5"><animate attributeName="opacity" values=".4;.75;.4" dur="4s" repeatCount="indefinite"/></circle>
     <circle cx="236" cy="16" r="1" fill="#ff5a7a"><animate attributeName="opacity" values="1;.1;1" dur="1.6s" repeatCount="indefinite"/></circle>
   </g>
   <!-- ワン・ワールドトレードセンター（先細りのガラスの塔） -->
   <g>
     <path fill="url(#hGlass)" d="M332 196l4-130h16l4 130z"/>
+    <path fill="url(#hWin)" opacity=".7" d="M333 194l3.6-124h14.8l3.6 124z"/>
     <path d="M336 66L344 196 352 66M336 66L356 196M352 66L332 196" stroke="#9fe9ff" stroke-opacity=".28" stroke-width=".5" fill="none"/>
     <path d="M343.4 66V34h1.2v32z" fill="#cfe6ff"/>
     <circle cx="344" cy="34" r="1" fill="#fff"><animate attributeName="opacity" values="1;.2;1" dur="2.2s" repeatCount="indefinite"/></circle>
   </g>
   <!-- タイムズスクエア（ネオンのビルボードと電光掲示板） -->
   <g>
-    <path fill="#0a1434" d="M252 196v-58h20v-8h16v66zM290 196v-44h22v44z"/>
-    <g filter="url(#hNeon)">
-      <rect x="255" y="142" width="14" height="10" rx="1" fill="#ff3d9a" opacity=".85"><animate attributeName="opacity" values=".85;.5;.9;.85" dur="3.4s" repeatCount="indefinite"/></rect>
-      <rect x="273" y="134" width="12" height="18" rx="1" fill="#38d6ff" opacity=".75"><animate attributeName="opacity" values=".75;.95;.6;.75" dur="2.6s" repeatCount="indefinite"/></rect>
-      <rect x="293" y="156" width="16" height="8" rx="1" fill="#ffb547" opacity=".8"><animate attributeName="fill" values="#ffb547;#ff6b3d;#ffb547" dur="5s" repeatCount="indefinite"/></rect>
-      <rect x="255" y="170" width="12" height="7" rx="1" fill="#2ee59d" opacity=".7"/>
-      <rect x="293" y="168" width="16" height="5" rx="1" fill="#a66bff" opacity=".7"><animate attributeName="opacity" values=".7;.35;.7" dur="1.8s" repeatCount="indefinite"/></rect>
-    </g>
-    <g fill="url(#hScan)"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/><rect x="255" y="170" width="12" height="7"/><rect x="293" y="168" width="16" height="5"/></g>
-    <g fill="url(#hBB)"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/></g>
+    <path fill="#0a1434" d="M252 196v-58h20v-8h16v66zM290 196v-44h22v44z"/><path fill="url(#hWin)" opacity=".8" d="M253 178h34v18h-34zM291 175h20v21h-20z"/>
+    <g fill="#ff3d9a"><rect x="251" y="138" width="22" height="18" rx="5" opacity=".1"/><rect x="253" y="140" width="18" height="14" rx="3" opacity=".2"/><rect x="255" y="142" width="14" height="10" rx="1"/><animate attributeName="opacity" values=".9;.55;.95;.9" dur="3.4s" repeatCount="indefinite"/></g>
+    <g fill="#38d6ff"><rect x="269" y="130" width="20" height="26" rx="5" opacity=".1"/><rect x="271" y="132" width="16" height="22" rx="3" opacity=".2"/><rect x="273" y="134" width="12" height="18" rx="1"/><animate attributeName="opacity" values=".85;1;.65;.85" dur="2.6s" repeatCount="indefinite"/></g>
+    <g fill="#ffb547"><rect x="289" y="152" width="24" height="16" rx="5" opacity=".1"/><rect x="291" y="154" width="20" height="12" rx="3" opacity=".2"/><rect x="293" y="156" width="16" height="8" rx="1"/><animate attributeName="opacity" values=".85;1;.7;.85" dur="5s" repeatCount="indefinite"/></g>
+    <g fill="#2ee59d"><rect x="251" y="166" width="20" height="15" rx="5" opacity=".1"/><rect x="253" y="168" width="16" height="11" rx="3" opacity=".2"/><rect x="255" y="170" width="12" height="7" rx="1"/><animate attributeName="opacity" values=".8;.95;.8" dur="4.2s" repeatCount="indefinite"/></g>
+    <g fill="#a66bff"><rect x="289" y="164" width="24" height="13" rx="5" opacity=".1"/><rect x="291" y="166" width="20" height="9" rx="3" opacity=".2"/><rect x="293" y="168" width="16" height="5" rx="1"/><animate attributeName="opacity" values=".8;.45;.8" dur="1.8s" repeatCount="indefinite"/></g>
+    <g fill="url(#hScan)" data-front="1"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/><rect x="255" y="170" width="12" height="7"/><rect x="293" y="168" width="16" height="5"/></g>
+    <g fill="url(#hBB)" data-front="1"><rect x="255" y="142" width="14" height="10"/><rect x="273" y="134" width="12" height="18"/><rect x="293" y="156" width="16" height="8"/></g>
     <g fill="#ffd98a" opacity=".45"><rect x="256" y="182" width="1.4" height="1.4"/><rect x="261" y="188" width="1.4" height="1.4"/><rect x="276" y="178" width="1.4" height="1.4"/><rect x="282" y="186" width="1.4" height="1.4"/><rect x="296" y="180" width="1.4" height="1.4"/><rect x="304" y="188" width="1.4" height="1.4"/></g>
-    <rect x="268" y="160" width="40" height="7" fill="#03060f" stroke="#f2cf6b" stroke-opacity=".5" stroke-width=".4"/>
-    <g clip-path="url(#hTickClip)"><text y="165" font-size="4.2" font-family="Menlo,Consolas,monospace" font-weight="700" fill="#2ee59d" letter-spacing=".3">DOW ▲0.8%  S&amp;P ▲1.2%  NASDAQ ▲1.6%  DOW ▲0.8%  S&amp;P ▲1.2%<animate attributeName="x" values="308;196" dur="9s" repeatCount="indefinite"/></text></g>
+    <rect data-front="1" x="268" y="160" width="40" height="7" fill="#03060f" stroke="#f2cf6b" stroke-opacity=".5" stroke-width=".4"/>
+    <g clip-path="url(#hTickClip)" data-front="1"><text id="hTicker" x="270" y="165" font-size="4.2" font-family="Menlo,Consolas,monospace" font-weight="700" fill="#ffd98a" letter-spacing=".3" xml:space="preserve">NEW YORK</text></g>
   </g>
   <!-- 自由の女神（台座・掲げたトーチ） -->
   <g>
@@ -2268,11 +2284,16 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
     <path d="M35.8 119l0-4.6M33.6 119.6l-2.2-3.6M38 119.6l2.2-3.6M32.6 121l-3.6-1.4M39 121l3.6-1.4" stroke="#4fb3a3" stroke-width=".7" stroke-linecap="round"/>
     <path d="M42.6 91.4h3l-0.6 3h-1.8z" fill="#c99a35"/>
     <ellipse cx="44.1" cy="88.4" rx="1.6" ry="2.8" fill="#fff1c2"><animate attributeName="ry" values="2.8;3.4;2.6;2.8" dur="1.3s" repeatCount="indefinite"/></ellipse>
-    <circle cx="44.1" cy="88" r="6" fill="#f2cf6b" opacity=".5" filter="url(#hSoft)"><animate attributeName="opacity" values=".35;.65;.35" dur="2.4s" repeatCount="indefinite"/></circle>
-    <path d="M43.6 92l-2 30" stroke="#9ff7d4" stroke-opacity=".5" stroke-width=".4"/>
+    <circle cx="44.1" cy="88" r="13" fill="url(#hGG)" opacity=".7"><animate attributeName="opacity" values=".55;.95;.55" dur="2.4s" repeatCount="indefinite"/></circle>
+    <path d="M42.6 103l.6-8.8h1.8l-.2 8.8z" fill="#4fb3a3"/>
+    <path d="M27 133.6l3.6-1.4 1.6 7-3.6 1.3z" fill="#2f7f76" stroke="#7fd6c6" stroke-width=".3"/>
+    <path d="M33 130c-.6 10-1.4 21-1.8 32M35.6 128c.2 12 0 23-.2 34M38.4 129c.8 11 1.4 22 1.6 33" fill="none" stroke="#8fe0d0" stroke-opacity=".45" stroke-width=".45"/>
+    <path d="M40 126l2.6-15 .6-9" fill="none" stroke="#b9f5e8" stroke-opacity=".7" stroke-width=".4"/>
+    <path d="M24.4 186h17.2M25 180h16M25.6 174h14.8" stroke="#8d97c4" stroke-opacity=".35" stroke-width=".4"/>
   </g>
   <!-- 川面 -->
   <rect y="194" width="400" height="40" fill="url(#hWater)"/>
+  <g mask="url(#hRefM)"><path fill="#f2cf6b" opacity=".35" d="M229 194h14l3 34h-20z"/><path fill="#ff3d9a" opacity=".3" d="M254 194h16l2 34h-20z"/><path fill="#38d6ff" opacity=".3" d="M272 194h13l2 34h-17zM334 194h20l3 34h-26z"/><path fill="#ffb547" opacity=".25" d="M292 194h18l2 34h-22z"/><path fill="#ffe9a8" opacity=".3" d="M42 194h5l2 34h-9z"/></g>
   <g stroke-linecap="round" opacity=".55">
     <path d="M232 200h14M244 206h10M226 212h8" stroke="#f2cf6b" stroke-width=".6"><animate attributeName="opacity" values=".8;.3;.8" dur="3s" repeatCount="indefinite"/></path>
     <path d="M262 202h10M276 208h8" stroke="#ff3d9a" stroke-width=".6"><animate attributeName="opacity" values=".3;.8;.3" dur="2.4s" repeatCount="indefinite"/></path>
@@ -2291,6 +2312,8 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
       <path d="M91.4 178v-18l2-4 2 4v18zM96.6 178v-18l2-4 2 4v18z"/><path d="M171.4 178v-18l2-4 2 4v18zM176.6 178v-18l2-4 2 4v18z"/>
     </g>
     <path d="M89 146h14M169 146h14" stroke="#f2cf6b" stroke-opacity=".6" stroke-width=".5"/>
+    <path d="M89.4 152h13.2M89.4 182h13.2M89.4 187h13.2M169.4 152h13.2M169.4 182h13.2M169.4 187h13.2" stroke="#8d97c4" stroke-opacity=".3" stroke-width=".4"/>
+    <g fill="none" stroke-linecap="round" stroke-width=".9"><path d="M24 187.1H246" stroke="#fff3c9" stroke-dasharray=".4 13 .4 22"><animate attributeName="stroke-dashoffset" values="35.8;0" dur="6s" repeatCount="indefinite"/></path><path d="M24 188.5H246" stroke="#ff5a5a" stroke-dasharray=".4 17 .4 11"><animate attributeName="stroke-dashoffset" values="0;28.8" dur="7s" repeatCount="indefinite"/></path></g>
     <g fill="#ffd98a"><circle cx="40" cy="185" r=".6"/><circle cx="60" cy="185" r=".6"/><circle cx="120" cy="185" r=".6"/><circle cx="140" cy="185" r=".6"/><circle cx="200" cy="185" r=".6"/><circle cx="222" cy="185" r=".6"/></g>
   </g>
   <!-- データ：チャート（金）・ネオンの細線と流れる光・計測目盛り -->
@@ -2298,15 +2321,16 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
   <g font-family="Menlo,Consolas,monospace" font-size="4" fill="#9fe9ff" fill-opacity=".55" stroke="#9fe9ff" stroke-opacity=".35" stroke-width=".4"><path d="M378 58h6"/><text x="388" y="59.6">+4%</text><path d="M378 86h6"/><text x="388" y="87.6">+3%</text><path d="M378 114h6"/><text x="388" y="115.6">+2%</text><path d="M378 142h6"/><text x="388" y="143.6">+1%</text><path d="M378 170h6"/><text x="388" y="171.6">+0%</text></g>
   <path d="M14 168C110 160 190 120 250 96S330 52 392 30" fill="none" stroke="#38d6ff" stroke-opacity=".45" stroke-width=".6"/>
   <path d="M14 182C120 176 200 142 262 116S338 80 392 62" fill="none" stroke="#2ee59d" stroke-opacity=".4" stroke-width=".6"/>
-  <g fill="none" stroke-linecap="round" filter="url(#hNeon)">
-    <path d="M14 168C110 160 190 120 250 96S330 52 392 30" pathLength="100" stroke="#9fe9ff" stroke-width="1.4" stroke-dasharray="1.6 98.4"><animate attributeName="stroke-dashoffset" values="2;-98" dur="3.6s" repeatCount="indefinite"/></path>
-    <path d="M14 182C120 176 200 142 262 116S338 80 392 62" pathLength="100" stroke="#b8ffe2" stroke-width="1.2" stroke-dasharray="1.4 98.6"><animate attributeName="stroke-dashoffset" values="2;-98" dur="4.8s" begin="-1.6s" repeatCount="indefinite"/></path>
-  </g>
-  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="#f2cf6b" stroke-width="3.2" stroke-opacity=".28" filter="url(#hSoft)"/>
+  <g fill="none" stroke-linecap="round" stroke-dasharray="1.6 98.4" stroke="#9fe9ff"><path d="M14 168C110 160 190 120 250 96S330 52 392 30" pathLength="100" stroke-width="5.85" opacity=".12"/><path d="M14 168C110 160 190 120 250 96S330 52 392 30" pathLength="100" stroke-width="3.12" opacity=".28"/><path d="M14 168C110 160 190 120 250 96S330 52 392 30" pathLength="100" stroke-width="1.3"/><animate attributeName="stroke-dashoffset" values="2;-98" dur="3.6s" repeatCount="indefinite"/></g>
+  <g fill="none" stroke-linecap="round" stroke-dasharray="1.4 98.6" stroke="#b8ffe2"><path d="M14 182C120 176 200 142 262 116S338 80 392 62" pathLength="100" stroke-width="4.95" opacity=".12"/><path d="M14 182C120 176 200 142 262 116S338 80 392 62" pathLength="100" stroke-width="2.64" opacity=".28"/><path d="M14 182C120 176 200 142 262 116S338 80 392 62" pathLength="100" stroke-width="1.1"/><animate attributeName="stroke-dashoffset" values="2;-98" dur="4.8s" begin="-1.6s" repeatCount="indefinite"/></g>
+
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="#f2cf6b" stroke-width="8" stroke-opacity="0.05" stroke-linejoin="round"/>
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="#f2cf6b" stroke-width="5" stroke-opacity="0.09" stroke-linejoin="round"/>
+  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="#f2cf6b" stroke-width="2.8" stroke-opacity="0.18" stroke-linejoin="round"/>
   <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" fill="none" stroke="url(#hLine)" stroke-width="1.3" stroke-linejoin="round"/>
-  <path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" pathLength="100" fill="none" stroke="#fffbe8" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 98" filter="url(#hNeon)"><animate attributeName="stroke-dashoffset" values="2;-98" dur="6s" repeatCount="indefinite"/></path>
+  <g fill="none" stroke-linecap="round" stroke-dasharray="2 98" stroke="#fffbe8"><path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" pathLength="100" stroke-width="7.65" opacity=".12"/><path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" pathLength="100" stroke-width="4.08" opacity=".28"/><path d="M12 194 L18 192.7 L24 192.4 L30 192.2 L36 189.2 L42 187.6 L48 186.1 L54 183.3 L60 182.6 L66 181.8 L72 181.5 L78 173.9 L84 174 L90 172.2 L96 171.1 L102 169 L108 165.8 L114 167 L120 166 L126 161.7 L132 159 L138 153.7 L144 151.9 L150 151.2 L156 148.8 L162 146.1 L168 143.1 L174 138.6 L180 138.9 L186 136.3 L192 136.8 L198 131.9 L204 129.5 L210 126.8 L216 124.3 L222 121.5 L228 117.8 L234 120.4 L240 118.2 L246 113.9 L252 109.7 L258 105.3 L264 102.9 L270 100.4 L276 97 L282 96 L288 91.5 L294 92.4 L300 85.6 L306 86.9 L312 82.4 L318 77.5 L324 75.3 L330 72.7 L336 69.5 L342 69.5 L348 62.9 L354 57 L360 58.9 L368 54" pathLength="100" stroke-width="1.7"/><animate attributeName="stroke-dashoffset" values="2;-98" dur="6s" repeatCount="indefinite"/></g>
   <g fill="#fff1c2">
-    <path d="M118 155l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M226 116l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M312 80l2.4 2.4-2.4 2.4-2.4-2.4z"/>
+    <path d="M118 163.9l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M226 116l2.4 2.4-2.4 2.4-2.4-2.4z"/><path d="M312 80l2.4 2.4-2.4 2.4-2.4-2.4z"/>
   </g>
   <g fill="none" stroke="#f2cf6b" stroke-width=".6">
     <circle cx="226" cy="118.4" r="3"><animate attributeName="r" values="3;10" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.4s" repeatCount="indefinite"/></circle>
@@ -2314,15 +2338,17 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
   </g>
   <!-- 矢印の先端 -->
   <g transform="translate(368 54) rotate(-33)">
+    <circle r="17" fill="url(#hGG)" opacity=".75"/>
     <circle r="5" fill="none" stroke="#fff1c2" stroke-width=".6"><animate attributeName="r" values="5;16" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2s" repeatCount="indefinite"/></circle>
-    <path d="M-4 -7L10 0-4 7-1 0z" fill="url(#hCrown)" stroke="#fffbe8" stroke-width=".5" filter="url(#hNeon)"/>
+    <path d="M-4 -7L10 0-4 7-1 0z" fill="url(#hCrown)" stroke="#fffbe8" stroke-width=".5"/>
   </g>
-  <g font-family="Menlo,Consolas,monospace" font-size="4.4" font-weight="700" letter-spacing=".4"><circle cx="300" cy="35" r="1.3" fill="#2ee59d"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle><text x="304" y="36.6" fill="#2ee59d">LIVE · BULL MARKET</text></g>
+  <g font-family="Menlo,Consolas,monospace" font-size="4.4" font-weight="700" letter-spacing=".4"><circle id="hDot" cx="280" cy="35" r="1.3" fill="#8b9bc0"><animate attributeName="opacity" values="1;.25;1" dur="1.4s" repeatCount="indefinite"/></circle><text id="hLive" x="284" y="36.6" fill="#8b9bc0">NEW YORK</text></g>
   <!-- 黄金の雄牛：チャートに沿って駆け上がる -->
   <g opacity="0">
     <animateMotion dur="7s" repeatCount="indefinite" rotate="auto" calcMode="linear"><mpath href="#hRun"/></animateMotion>
     <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="7s" repeatCount="indefinite"/>
-    <g transform="scale(.33) translate(-104 -128)" filter="url(#hBullF)">
+    <g transform="scale(.33) translate(-104 -128)">
+      <ellipse cx="108" cy="70" rx="150" ry="104" fill="url(#hGG)" opacity=".34"/>
       <g>
         <animateTransform attributeName="transform" type="translate" values="0 0;0 -6;0 0" dur=".5s" repeatCount="indefinite"/>
         <path fill="url(#hGoldD)" d="M64 88C70 98 78 108 82 118L78 128 86 130 90 118C90 106 84 94 78 84Z"><animateTransform attributeName="transform" type="rotate" values="-16 72 86;18 72 86;-16 72 86" dur=".5s" repeatCount="indefinite"/></path>
@@ -2347,6 +2373,53 @@ HERO_SVG = r"""<svg class="hero-art" viewBox="0 -90 400 390" xmlns="http://www.w
   </g>
   <rect y="250" width="400" height="50" fill="url(#hFade)"/>
 </svg>"""
+
+
+def _split_hero(svg: str) -> str:
+    """絵を「動かない背景」と「動くものだけ」の2枚の SVG に分けて重ねる。
+
+    1枚のままだと、雄牛が1コマ動くたびに夜景・窓・橋まで全部描き直すことになり、
+    眺めているだけで電池を使う。背景は1回描けば済む（実測で描画の負荷が大きく下がる）。
+    data-front="1" を付けた要素は、動かなくても前面に置く（動くものの上に重なる飾り）。
+    """
+    import xml.etree.ElementTree as ET
+    ns = "{http://www.w3.org/2000/svg}"
+    ET.register_namespace("", ns[1:-1])
+    root = ET.fromstring(svg)
+
+    def anim(e) -> bool:
+        return e.tag.startswith(ns + "animate")
+
+    def moving(e) -> bool:
+        return e.get("data-front") == "1" or any(anim(c) for c in e)
+
+    def split(e):
+        """(背景に残す要素, 前面に出す要素)。どちらかは None になり得る。"""
+        if e.tag == ns + "defs":
+            return e, None
+        if moving(e):
+            return None, e
+        if not any(moving(d) for d in e.iter()):
+            return e, None
+        back, front = ET.Element(e.tag, e.attrib), ET.Element(e.tag, e.attrib)
+        back.text = front.text = e.text
+        for c in e:
+            b, f = split(c)
+            if b is not None:
+                back.append(b)
+            if f is not None:
+                front.append(f)
+        return back, front
+
+    back, front = split(root)
+    if front is None:
+        return svg
+    back.set("class", "hero-art hero-back")
+    front.set("class", "hero-art hero-front")
+    front.attrib.pop("role", None)
+    front.attrib.pop("aria-label", None)
+    front.set("aria-hidden", "true")
+    return ET.tostring(back, encoding="unicode") + ET.tostring(front, encoding="unicode")
 
 
 CSS_STR = r"""
@@ -2577,6 +2650,7 @@ header{padding:0 0 8px}
 .hero{aspect-ratio:auto;height:560px;background:linear-gradient(180deg,#02050f,#0a1736 62%,var(--bg))}
 .hero-art{left:50%;width:auto;aspect-ratio:400/390;transform:translateX(-50%);
 -webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}}
+.hero-back,.hero-front{will-change:transform}
 .hero::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
 background:linear-gradient(180deg,rgba(4,9,21,.55) 0,rgba(4,9,21,0) 26%,rgba(4,9,21,0) 72%,var(--bg) 100%),
 radial-gradient(120% 80% at 50% 45%,transparent 60%,rgba(4,9,21,.55) 100%)}
@@ -2586,8 +2660,8 @@ radial-gradient(120% 80% at 50% 45%,transparent 60%,rgba(4,9,21,.55) 100%)}
 font-size:9.5px;font-weight:800;letter-spacing:.38em;color:var(--gold)}
 .hero-cap i{width:40px;height:1px;background:linear-gradient(90deg,var(--gold),var(--neon),var(--emerald))}
 .hero-cap span:last-child{color:var(--neon)}
-.brand{background-size:220% 100%;animation:hfoil 7s ease-in-out infinite}
-@keyframes hfoil{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.brand{background-size:220% 100%;animation:hfoil 9s ease-in-out infinite}
+@keyframes hfoil{0%,72%{background-position:0% 50%}86%{background-position:100% 50%}100%{background-position:0% 50%}}
 /* 全画面（ノッチ・ステータスバーの下まで）でも目次や下端が隠れないように */
 .nav{padding-top:calc(10px + env(safe-area-inset-top))}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
@@ -2870,8 +2944,29 @@ APP_JS = r"""
     });
     if (STOCKS) { for (var i = 0; i < STOCKS.length; i++) { if (map[STOCKS[i].c] != null) STOCKS[i].p = Number(map[STOCKS[i].c]); } }
   }
+  /* 絵の中の電光掲示板に本物の指数を流す（以前は「S&P ▲1.2%」という固定の飾り文字だった） */
+  function heroTicker(idx) {
+    var t = document.getElementById('hTicker'); if (!t) return;
+    var items = [['DOW', 'DOW'], ['SP500', 'S&P'], ['NASDAQ', 'NASDAQ']].filter(function (x) { return idx[x[0]] && isFinite(idx[x[0]].chg); });
+    if (!items.length) return;
+    t.textContent = ''; var NS = 'http://www.w3.org/2000/svg', chars = 0;
+    for (var rep = 0; rep < 2; rep++) items.forEach(function (x) {
+      var c = Number(idx[x[0]].chg), s = document.createElementNS(NS, 'tspan');
+      s.textContent = x[1] + ' ' + (c >= 0 ? '▲' : '▼') + Math.abs(c).toFixed(2) + '%   ';
+      s.setAttribute('fill', c >= 0 ? '#2ee59d' : '#ff6b7a'); t.appendChild(s); if (!rep) chars += s.textContent.length;
+    });
+    var w = 0; try { w = t.getComputedTextLength() / 2; } catch (e) {} if (!(w > 0)) w = chars * 2.83;
+    var a = document.createElementNS(NS, 'animate');   /* ちょうど1周ぶん動かして継ぎ目なく繰り返す */
+    a.setAttribute('attributeName', 'x'); a.setAttribute('values', '270;' + (270 - w).toFixed(1));
+    a.setAttribute('dur', '11s'); a.setAttribute('repeatCount', 'indefinite'); t.appendChild(a);
+  }
+  function heroLive(open) {
+    var t = document.getElementById('hLive'), d = document.getElementById('hDot'); if (!t || !d) return;
+    var c = open ? '#2ee59d' : '#8b9bc0'; t.textContent = open ? 'NY OPEN · LIVE' : 'NY CLOSED'; t.setAttribute('fill', c); d.setAttribute('fill', c);
+  }
   function applyIndices(idx) {
     if (!idx) return;
+    heroTicker(idx);
     document.querySelectorAll('[data-idx]').forEach(function (el) {
       var k = el.getAttribute('data-idx'), d = idx[k]; if (!d) return;
       var v = el.querySelector('.v'), c = el.querySelector('.c');
@@ -2891,17 +2986,19 @@ APP_JS = r"""
       : MKT.market_open;
     if (open) { el.className = 'mkt open'; el.textContent = 'NY市場：開場中🟢'; }
     else { el.className = 'mkt closed'; el.textContent = 'NY市場：閉場⚫（次回 JST ' + MKT.next_open + '〜' + MKT.next_close + '）'; }
+    heroLive(open);
     return open;
   }
   function refreshPrices() {
+    var saved = false;   /* 通信できず、前回保存した株価を表示しているか（sw.js が印を付ける） */
     return fetch('prices.json?t=' + Date.now())
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { saved = r.headers.get('x-globe-cache') === '1'; return r.ok ? r.json() : null; })
       .then(function (d) {
         if (!d) return;
         if (d.mkt) { MKT.open_ms = d.mkt.open_ms; MKT.close_ms = d.mkt.close_ms; MKT.market_open = d.mkt.market_open; MKT.next_open = d.mkt.next_open_jst || MKT.next_open; MKT.next_close = d.mkt.next_close_jst || MKT.next_close; }
         if (d.px) applyPrices(d.px);
         if (d.idx) applyIndices(d.idx);
-        var lab = document.getElementById('pxasof'); if (lab && d.asof) priceAge(lab, d.asof);
+        var lab = document.getElementById('pxasof'); if (lab && d.asof) { priceAge(lab, d.asof); if (saved) { lab.className = 'stale'; lab.textContent = '📴 通信できません：' + d.asof + ' の株価です'; } }
         setMktStatus(); if (q && q.value.trim()) run(); renderWatch(); renderSizing(); renderHolds();   /* 為替更新後に円換算をやり直す */
       })
       .catch(function (e) { console.warn('[globe] prices取得失敗', e); });
@@ -3205,13 +3302,14 @@ APP_JS = r"""
 
   /* ヒーローのアニメ（SVG）：動きを減らす設定では途中の1コマで止め、画面外では止めて電池を節約 */
   function heroMotion() {
-    var hs = document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
+    var hs = document.querySelector('.hero-front') || document.querySelector('.hero-art'); if (!hs || !hs.pauseAnimations) return;
     try {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { hs.setCurrentTime(4); hs.pauseAnimations(); return; }
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) hs.unpauseAnimations(); else hs.pauseAnimations(); }); }).observe(hs);
     } catch (e) {}
   }
   function init() {
+    if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(function (e) { console.warn('[globe] sw登録失敗', e); });
     heroMotion(); renderCoach(); renderHolds(); refreshEarn(); refreshHoldDays(); initFold(); addRefreshBtn(); addJpyBtn(); injectStars(); setMktStatus(); markMaWatch(); renderSizing();
     if (getWatch().length) ensureStocks(renderWatch); else ensureWatchSec();
     tick();   /* tick が即座に refreshPrices を呼ぶ（以前は二重に取得していた） */
@@ -3312,9 +3410,17 @@ h2.find em{color:var(--brick)}
 .tac.nisa{color:var(--brick);border-color:rgba(155,59,44,.35)}
 .diag li.warn{background:rgba(196,54,43,.06)}.diag li.good{background:rgba(11,138,78,.06)}
 footer{color:var(--mut);border-top:2px solid var(--slate)}
-.sz.mute{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.sz.mute{background:none}
 .ez>.ezn{display:inline-block;white-space:nowrap}
 .ma-row .name{min-width:80px}
+/* ボタンが後から入っても下がずれないよう、先に高さを確保する */
+@media (max-width:560px){header .meta{min-height:66px;align-content:flex-start}}
+/* 指数4つを横スクロールなしで全部見せる */
+@media (max-width:640px){.idx{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;overflow:visible}
+.idx .i{padding:9px 7px;border-radius:12px;min-width:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+.idx .i .n{font-size:9.5px;letter-spacing:0;white-space:nowrap}.idx .i .v{font-size:clamp(12px,3.65vw,16px);letter-spacing:-.02em}.idx .i .c{font-size:11.5px}}
+@media (max-width:359px){.idx{grid-template-columns:repeat(2,minmax(0,1fr))}.idx .i .v{font-size:15px}}
+.nav:empty{display:flex;min-height:59px}
 .verdict{display:flex;flex-direction:column;gap:3px;padding:11px 14px 11px 16px;border-radius:14px;font-size:11.5px;line-height:1.6;color:var(--mut);
 background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);border-left:4px solid var(--taxi2);font-variant-numeric:tabular-nums}
 .verdict b{font-size:13.5px;color:var(--fg)}
@@ -3342,7 +3448,7 @@ backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) satu
 border:1px solid rgba(255,255,255,.75);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 32px rgba(60,40,20,.10)}
 .hold-sum{background:linear-gradient(135deg,rgba(255,236,180,.55),rgba(255,252,245,.45))!important}
 .pl,.kpi,.cfoot,.ez,.hdays,.sz,.lv,.fchip,.btchip,.xl-i,.xl-h,.xl-verdict,#xmarket .xm-v{
-background:rgba(255,255,255,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(255,255,255,.7)}
+background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.7)}
 #xmarket .xm{--xc:rgba(255,255,255,.42)}
 .xl{--card:rgba(255,255,255,.42)}
 /* 目次：コンクリートのガラス＋イエローキャブのチェッカー帯 */
@@ -4256,7 +4362,7 @@ def build_dashboard(analyses: list[Analysis], meta: dict, usdjpy: float,
  data-nopen="{_esc(meta['next_open_jst'])}" data-nclose="{_esc(meta['next_close_jst'])}">
 <div class="wrap">
   <header>
-    <div class="hero">{HERO_SVG}
+    <div class="hero">{_split_hero(HERO_SVG)}
       <div class="hero-top"><div class="brand">GLOBE ORACLE<small>US STOCK ORACLE</small></div></div>
       <div class="hero-cap"><span>TRADITION</span><i></i><span>TECHNOLOGY</span></div></div>
     <a class="xapp" href="https://kohei-omura.github.io/kabu-oracle/">🇯🇵 日本株は 株オラクル ›</a>
@@ -4366,6 +4472,7 @@ def write_dashboard() -> Path:
         (DOCS / "xmarket.js").write_text(XMARKET_JS.read_text(encoding="utf-8"), encoding="utf-8")
     except Exception as e:
         print(f"[globe] xmarket.js の書き出し失敗: {e}", file=sys.stderr)
+    (DOCS / "sw.js").write_text(SW_JS.read_text(encoding="utf-8"), encoding="utf-8")   # オフライン対応
     # 区切りの空白を詰め、検索キーはクライアント生成にして転送量を削減（1,800銘柄超で約500KB）
     (DOCS / "stocks.json").write_text(json.dumps(stocks, ensure_ascii=False, separators=(",", ":")),
                                       encoding="utf-8")

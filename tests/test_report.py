@@ -165,6 +165,25 @@ class Sec(unittest.TestCase):
         self.assertEqual(self.run_codes([403]), ("HTTP 403", 1))         # 設定の誤りは繰り返さない
 
 
+class Hero(unittest.TestCase):
+    def test_split(self):
+        """動くものは前面だけ・動かないものは背景だけに分かれ、何も失われない。"""
+        import re
+        out = R._split_hero(R.HERO_SVG)
+        back, front = out.split("</svg>")[:2]
+        self.assertNotIn("<animate", back)
+        self.assertEqual(front.count("<animate"), R.HERO_SVG.count("<animate"))
+        self.assertNotIn("filter", R.HERO_SVG)                                  # 毎コマのぼかし計算を戻さない
+        ids = re.findall(r'\bid="([^"]+)"', out)
+        self.assertEqual(len(ids), len(set(ids)))
+        for ref in set(re.findall(r'url\(#([^)]+)\)', out)) | {"hTicker", "hLive", "hDot"}:
+            self.assertIn(ref, ids)
+
+    def test_no_fake_numbers(self):
+        """絵の中に架空の指数や、常に LIVE の表示を入れない。"""
+        self.assertNotRegex(R.HERO_SVG, r"[▲▼]\s*\d|LIVE")
+
+
 class Page(unittest.TestCase):
     def test_build_dashboard(self):
         """画面を丸ごと生成できる。外部由来の文字はエスケープされる。"""
