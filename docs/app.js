@@ -74,7 +74,7 @@
     var exp = (xd || xl) ? '・想定 利確' + (xd || '—') + '日／損切' + (xl || '—') + '日' : '';
     var cls = 'hdays', note = '';
     if (td >= HORIZON) { cls += ' over'; note = '⌛ ' + HORIZON + '営業日を経過。実績の時間切れルールでは手仕舞いの時期。勢いが残っているか見直しを'; }
-    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。検証（S&amp;P500の150銘柄・約2年）では、ここで売るより利確／損切まで持つ方が平均+0.3%良好。' + HORIZON + '営業日で見直し'; }
+    else if (xd && td > xd) { cls += ' late'; note = '利確の想定を超えました。ここで売るか持つかは、検証でははっきりした差が出ていません。損切ラインは守り、' + HORIZON + '営業日で見直し'; }
     var d = new Date(s0), src = el.getAttribute('data-inf') ? '<span class="ezn">（' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' の登録日から。holdings.txt に買った日を書くと正確）</span>' : '';
     return { cls: cls, html: '⏱ 保有 ' + cal + '日（' + td + '営業日）' + exp + src + (note ? '<span class="hdn">' + note + '</span>' : '') };
   }
@@ -291,13 +291,20 @@
         if (d.mkt) { MKT.open_ms = d.mkt.open_ms; MKT.close_ms = d.mkt.close_ms; MKT.market_open = d.mkt.market_open; MKT.next_open = d.mkt.next_open_jst || MKT.next_open; MKT.next_close = d.mkt.next_close_jst || MKT.next_close; }
         if (d.px) applyPrices(d.px);
         if (d.idx) applyIndices(d.idx);
-        var lab = document.getElementById('pxasof'); if (lab && d.asof) lab.textContent = '株価 ' + d.asof + ' 時点（約15分遅延）';
+        var lab = document.getElementById('pxasof'); if (lab && d.asof) priceAge(lab, d.asof);
         setMktStatus(); if (q && q.value.trim()) run(); renderWatch(); renderSizing(); renderHolds();   /* 為替更新後に円換算をやり直す */
       })
       .catch(function (e) { console.warn('[globe] prices取得失敗', e); });
   }
 
   /* ---- 市場時間ポーリング：埋め込み窓(JST epoch)を使用 ---- */
+  /* 株価の古さを正直に出す（以前は何時間前の株価でも「約15分遅延」と表示していた） */
+  function priceAge(lab, asof) {
+    var t = Date.parse(asof.replace(' ', 'T') + ':00+09:00'), now = Date.now(), min = Math.round((now - t) / 60000);
+    var open = MKT.open_ms && MKT.close_ms && now >= MKT.open_ms && now < MKT.close_ms, old = open && min > 45;
+    lab.className = old ? 'stale' : '';
+    lab.textContent = '株価 ' + asof + ' 時点' + (old ? ' ⚠ ' + (min < 90 ? min + '分' : Math.round(min / 60) + '時間') + '前の株価です' : open ? '（約15分遅延）' : '');
+  }
   function tick() {
     var open = setMktStatus();
     if (open) { refreshPrices(); setTimeout(tick, 5 * 60 * 1000); }
