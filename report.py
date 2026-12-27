@@ -478,7 +478,7 @@ def market_window() -> dict:
     }
 
 
-def market_live(lead_min: int = 60) -> bool:
+def market_live(lead_min: int = 120) -> bool:
     """市場が開いているか、lead_min 分以内に開くか（株価更新を続けるかの判断に使う）。"""
     now = _et_now()
     if not _is_trading_day(now.date()):
