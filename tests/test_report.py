@@ -40,7 +40,7 @@ class Session(unittest.TestCase):
 
 class Freshness(unittest.TestCase):
     def test_market_live(self):
-        for t, want in [(et(2026, 12, 15, 8, 0), False), (et(2026, 12, 15, 8, 45), True), (et(2026, 12, 15, 12), True),
+        for t, want in [(et(2026, 12, 15, 7, 15), False), (et(2026, 12, 15, 7, 45), True), (et(2026, 12, 15, 12), True),
                         (et(2026, 12, 15, 16), False), (et(2026, 11, 27, 13, 30), False), (et(2026, 12, 25, 12), False)]:
             with mock.patch.object(R, "_et_now", return_value=t):
                 self.assertEqual(R.market_live(), want, t)

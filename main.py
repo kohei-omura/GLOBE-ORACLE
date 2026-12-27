@@ -5,7 +5,7 @@
 使い方:
   python main.py report   # 日次: ユニバース取得→スコア→docs/ 一式生成
   python main.py report --if-stale   # 最新の取引日の終値で生成済みなら何もしない（定期実行の予備用）
-  python main.py open     # 米国市場が開いている（または1時間以内に開く）なら終了コード 0、他は 1
+  python main.py open     # 米国市場が開いている（または2時間以内に開く）なら終了コード 0、他は 1
   python main.py prices   # ライブ価格: 表示中銘柄＋指数＋USDJPY を prices.json へ
 """
 import sys
